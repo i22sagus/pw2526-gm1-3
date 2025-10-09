@@ -3,24 +3,35 @@ package main.java.gm1_3.es.uco.pw.practica1.Clases;
 import java.time.LocalDate;
 
 public class Alquiler {
-    private int id_;
+    private int alquilerId_;        // PK
+    private int inscripcionId_;     // FK a tabla Inscripcion
+    private String matricula_;      // FK a tabla Embarcacion
     private LocalDate fechaInicio_;
     private LocalDate fechaFin_;
     private int plazas_;
-    private double precioTotal_;
+    private float precioTotal_;
 
     public Alquiler() {}
 
-    public Alquiler(int id, LocalDate fechaInicio, LocalDate fechaFin, int plazas, double precioTotal) {
-        id_ = id;
+    public Alquiler(int alquilerId, int inscripcionId, String matricula, LocalDate fechaInicio, LocalDate fechaFin, int plazas, float precioTotal) {
+        alquilerId_ = alquilerId;
+        inscripcionId_ = inscripcionId;
+        matricula_ = matricula;
         fechaInicio_ = fechaInicio;
         fechaFin_ = fechaFin;
         plazas_ = plazas;
         precioTotal_ = precioTotal;
     }
 
-    public int getId() { return id_; }
-    public void setId(int id) { id_ = id; }
+    // Getters y Setters
+    public int getAlquilerId() { return alquilerId_; }
+    public void setAlquilerId(int alquilerId) { alquilerId_ = alquilerId; }
+
+    public int getInscripcionId() { return inscripcionId_; }
+    public void setInscripcionId(int inscripcionId) { inscripcionId_ = inscripcionId; }
+
+    public String getMatricula() { return matricula_; }
+    public void setMatricula(String matricula) { matricula_ = matricula; }
 
     public LocalDate getFechaInicio() { return fechaInicio_; }
     public void setFechaInicio(LocalDate fechaInicio) { fechaInicio_ = fechaInicio; }
@@ -31,6 +42,6 @@ public class Alquiler {
     public int getPlazas() { return plazas_; }
     public void setPlazas(int plazas) { plazas_ = plazas; }
 
-    public double getPrecioTotal() { return precioTotal_; }
-    public void setPrecioTotal(double precioTotal) { precioTotal_ = precioTotal; }
+    public float getPrecioTotal() { return precioTotal_; }
+    public void setPrecioTotal(float precioTotal) { precioTotal_ = precioTotal; }
 }

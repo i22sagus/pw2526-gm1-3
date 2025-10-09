@@ -3,7 +3,7 @@ package main.java.gm1_3.es.uco.pw.practica1.Clases;
 import java.time.LocalDate;
 
 public class Patron {
-    private String dni_;
+    private String dniPatron_;      // PK
     private String nombre_;
     private String apellidos_;
     private LocalDate fechaNacimiento_;
@@ -11,17 +11,17 @@ public class Patron {
 
     public Patron() {}
 
-    public Patron(String dni, String nombre, String apellidos, LocalDate fechaNacimiento, LocalDate fechaTitulo) {
+    public Patron(String dniPatron, String nombre, String apellidos, LocalDate fechaNacimiento, LocalDate fechaTitulo) {
+        dniPatron_ = dniPatron;
         nombre_ = nombre;
         apellidos_ = apellidos;
-        dni_ = dni;
         fechaNacimiento_ = fechaNacimiento;
         fechaTitulo_ = fechaTitulo;
     }
 
     // Getters y Setters    
-    public String getDni() { return dni_; }
-    public void setDni(String dni) { dni_ = dni; }
+    public String getDniPatron() { return dniPatron_; }
+    public void setDniPatron(String dniPatron) { dniPatron_ = dniPatron; }
 
     public String getNombre() { return nombre_; }
     public void setNombre(String nombre) { nombre_ = nombre; }
@@ -32,6 +32,6 @@ public class Patron {
     public LocalDate getFechaNacimiento() { return fechaNacimiento_; }
     public void setFechaNacimiento(LocalDate fechaNacimiento) { fechaNacimiento_ = fechaNacimiento; }
 
-    public LocalDate getFechaExpedicionTitulo() { return fechaTitulo_; }
-    public void setFechaExpedicionTitulo(LocalDate fechaExpedicionTitulo) { fechaTitulo_ = fechaTitulo; }
+    public LocalDate getFechaTitulo() { return fechaTitulo_; }
+    public void setFechaTitulo(LocalDate fechaTitulo) { fechaTitulo_ = fechaTitulo; }
 }

@@ -3,29 +3,29 @@ package main.java.gm1_3.es.uco.pw.practica1.Clases;
 import java.time.LocalDate;
 
 public class Inscripcion {
-    private int idInscripcion_;
-    private String tipo_; // "INDIVIDUAL" o "FAMILIAR"
-    private double cuota_;
+    private int inscripcionId_;      // PK
+    private String tipo_;            // "individual" o "familiar"
+    private float cuota_;
     private LocalDate fechaCreacion_;
     
     public Inscripcion() {}
 
-    public Inscripcion(int idInscripcion, String tipo, double cuota, LocalDate fechaCreacion) {
-        idInscripcion_ = idInscripcion;
+    public Inscripcion(int inscripcionId, String tipo, float cuota, LocalDate fechaCreacion) {
+        inscripcionId_ = inscripcionId;
         tipo_ = tipo;
         cuota_ = cuota;
         fechaCreacion_ = fechaCreacion;
     }
 
     // Getters y Setters
-    public int getIdInscripcion() { return idInscripcion_; }
-    public void setIdInscripcion(int idInscripcion) { idInscripcion_ = idInscripcion; }
+    public int getInscripcionId() { return inscripcionId_; }
+    public void setInscripcionId(int inscripcionId) { inscripcionId_ = inscripcionId; }
 
     public String getTipo() { return tipo_; }
     public void setTipo(String tipo) { tipo_ = tipo; }
 
-    public double getCuota() { return cuota_; }
-    public void setCuota(double cuota) {
+    public float getCuota() { return cuota_; }
+    public void setCuota(float cuota) {
         if (cuota < 0) {
             throw new IllegalArgumentException("La cuota no puede ser negativa.");
         }

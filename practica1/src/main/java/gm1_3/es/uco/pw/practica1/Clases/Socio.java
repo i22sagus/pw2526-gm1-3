@@ -3,27 +3,29 @@ package main.java.gm1_3.es.uco.pw.practica1.Clases;
 import java.time.LocalDate;
 
 public class Socio {
-    private String dni_;
+    private String dni_;                // PK
     private String nombre_;
     private String apellidos_;
     private LocalDate fechaNacimiento_;
     private String direccion_;
     private LocalDate fechaAlta_;
-    private boolean esTitular_;
-    private boolean esPatron_;
+    private boolean tituloPatron_;      // ¿Patrón náutico?
+    private boolean esTitular_;         // ¿Titular de inscripción?
+    private int inscripcionId_;         // FK a tabla Inscripcion
 
     public Socio() {}
 
     public Socio(String dni, String nombre, String apellidos, LocalDate fechaNacimiento,
-                 String direccion, LocalDate fechaAlta, boolean esTitular, boolean esPatron) {
+                 String direccion, LocalDate fechaAlta, boolean tituloPatron, boolean esTitular, int inscripcionId) {
+        dni_ = dni;
         nombre_ = nombre;
         apellidos_ = apellidos;
-        dni_ = dni;
         fechaNacimiento_ = fechaNacimiento;
         direccion_ = direccion;
         fechaAlta_ = fechaAlta;
+        tituloPatron_ = tituloPatron;
         esTitular_ = esTitular;
-        esPatron_ = esPatron;
+        inscripcionId_ = inscripcionId;
     }
 
     // Getters y Setters
@@ -45,9 +47,12 @@ public class Socio {
     public LocalDate getFechaAlta() { return fechaAlta_; }
     public void setFechaAlta(LocalDate fechaAlta) { fechaAlta_ = fechaAlta; }
 
-    public boolean isTitular() { return esTitular_; }
-    public void setTitular(boolean esTitular) { esTitular_ = esTitular; }
+    public boolean isTituloPatron() { return tituloPatron_; }
+    public void setTituloPatron(boolean tituloPatron) { tituloPatron_ = tituloPatron; }
 
-    public boolean isTieneTituloPatron() { return esPatron_; }
-    public void setTieneTituloPatron(boolean esPatron) { esPatron_ = esPatron; }
+    public boolean isEsTitular() { return esTitular_; }
+    public void setEsTitular(boolean esTitular) { esTitular_ = esTitular; }
+
+    public int getInscripcionId() { return inscripcionId_; }
+    public void setInscripcionId(int inscripcionId) { inscripcionId_ = inscripcionId; }
 }

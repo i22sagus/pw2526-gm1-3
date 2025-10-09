@@ -1,20 +1,26 @@
 package main.java.gm1_3.es.uco.pw.practica1.Clases;
 
 public class Embarcacion {
-    private String matricula_;
+    private String matricula_;  // PK
     private String tipo_; 
-    private String nombre_;
+    private String nombre_;     // UK (unique key)
     private int plazas_;
-    private double dimensiones_;
+    private float eslora_;
+    private float manga_;
+    private float calado_;
+    private int patronId_;      // FK a tabla Patron
 
     public Embarcacion() {}
 
-    public Embarcacion(String matricula, String tipo, String nombre, int plazas, double dimensiones) {
+    public Embarcacion(String matricula, String tipo, String nombre, int plazas, float eslora, float manga, float calado, int patronId) {
         matricula_ = matricula;
         tipo_ = tipo;
         nombre_ = nombre;
         plazas_ = plazas;
-        dimensiones_ = dimensiones;
+        eslora_ = eslora;
+        manga_ = manga;
+        calado_ = calado;
+        patronId_ = patronId;
     }
 
     // Getters y Setters
@@ -30,7 +36,16 @@ public class Embarcacion {
     public int getPlazas() { return plazas_; }
     public void setPlazas(int plazas) { plazas_ = plazas; }
 
-    public double getDimensiones() { return dimensiones_; }
-    public void setDimensiones() { dimensiones_ = dimensiones;}
+    public float getEslora() { return eslora_; }
+    public void setEslora(float eslora) { eslora_ = eslora; }
+
+    public float getManga() { return manga_; }
+    public void setManga(float manga) { manga_ = manga; }
+
+    public float getCalado() { return calado_; }
+    public void setCalado(float calado) { calado_ = calado; }
+
+    public int getPatronId() { return patronId_; }
+    public void setPatronId(int patronId) { patronId_ = patronId; }
 
 }

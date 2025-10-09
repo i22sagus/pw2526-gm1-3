@@ -3,35 +3,45 @@ package main.java.gm1_3.es.uco.pw.practica1.Clases;
 import java.time.LocalDate;
 
 public class Reserva {
-    private int id_;
-    private LocalDate fechaActividad_;
-    private String descripcion_;
+    private int reservaId_;    // PK
+    private int dni_;          // FK a tabla Socio
+    private String matricula_; // FK a tabla Embarcacion
+    private LocalDate fecha_;
     private int plazas_;
-    private double precioTotal_;
+    private String proposito_;
+    private float precio_;
 
     public Reserva() {}
 
-    public Reserva(int id, LocalDate fechaActividad, String descripcion, int plazas, double precioTotal) {
-        id_ = id;
-        fechaActividad_ = fechaActividad;
-        descripcion_ = descripcion;
+    public Reserva(int reservaId, int dni, String matricula, LocalDate fecha, int plazas, String proposito, float precio) {
+        reservaId_ = reservaId;
+        dni_ = dni;
+        matricula_ = matricula;
+        fecha_ = fecha;
         plazas_ = plazas;
-        precioTotal_ = precioTotal;
+        proposito_ = proposito;
+        precio_ = precio;
     }
 
     // Getters y Setters
-    public int getId() { return id_; }
-    public void setId(int id) { id_ = id; }
+    public int getReservaId() { return reservaId_; }
+    public void setReservaId(int reservaId) { reservaId_ = reservaId; }
 
-    public LocalDate getFechaActividad() { return fechaActividad_; }
-    public void setFechaActividad(LocalDate fechaActividad) { fechaActividad_ = fechaActividad; }
+    public int getDni() { return dni_; }
+    public void setDni(int dni) { dni_ = dni; }
 
-    public String getDescripcion() { return descripcion_; }
-    public void setDescripcion(String descripcion) { descripcion_ = descripcion; }
+    public String getMatricula() { return matricula_; }
+    public void setMatricula(String matricula) { matricula_ = matricula; }
+
+    public LocalDate getFecha() { return fecha_; }
+    public void setFecha(LocalDate fecha) { fecha_ = fecha; }
 
     public int getPlazas() { return plazas_; }
     public void setPlazas(int plazas) { plazas_ = plazas; }
 
-    public double getPrecioTotal() { return precioTotal_; }
-    public void setPrecioTotal(double precioTotal) { precioTotal_ = precioTotal; }
+    public String getProposito() { return proposito_; }
+    public void setProposito(String proposito) { proposito_ = proposito; }
+
+    public float getPrecio() { return precio_; }
+    public void setPrecio(float precio) { precio_ = precio; }
 }
