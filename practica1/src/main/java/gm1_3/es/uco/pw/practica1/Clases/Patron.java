@@ -1,5 +1,4 @@
-package main.java.gm1_3.es.uco.pw.practica1.Clases;
-
+package gm1_3.es.uco.pw.practica1.Clases;
 import java.time.LocalDate;
 
 public class Patron {

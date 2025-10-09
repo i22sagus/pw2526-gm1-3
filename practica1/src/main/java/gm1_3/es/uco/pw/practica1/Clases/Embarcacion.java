@@ -1,4 +1,4 @@
-package main.java.gm1_3.es.uco.pw.practica1.Clases;
+package gm1_3.es.uco.pw.practica1.Clases;
 
 public class Embarcacion {
     private String matricula_;  // PK
