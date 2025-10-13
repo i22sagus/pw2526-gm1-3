@@ -1,5 +1,7 @@
 package gm1_3.es.uco.pw.practica1.Clases;
 
+import org.springframework.jdbc.core.JdbcTemplate;
+
 public class Embarcacion {
     private String matricula_;  // PK
     private String tipo_; 

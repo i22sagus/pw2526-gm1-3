@@ -1,6 +1,7 @@
 package gm1_3.es.uco.pw.practica1.Clases;
 
 import java.time.LocalDate;
+import org.springframework.jdbc.core.JdbcTemplate;
 
 public class Inscripcion {
     private int inscripcionId_;      // PK
