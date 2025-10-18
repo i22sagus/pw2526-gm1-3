@@ -184,4 +184,26 @@ public class SociosController {
         if (s == null) return ResponseEntity.notFound().build();
         return ResponseEntity.ok(s);
     }
+    
+    // -----------------------
+    // Buscar socio por DNI (vista HTML)
+    // -----------------------
+
+    @GetMapping("/socios/buscar")
+    public String buscarSocio(@RequestParam(required = false) String dni, Model model) {
+        if (dni != null && !dni.isBlank()) {
+            try {
+                Socio s = repo.findSocioByDni(dni);
+                if (s != null) {
+                    model.addAttribute("socio", s);
+                } else {
+                    model.addAttribute("error", "No se encontró ningún socio con DNI: " + dni);
+                }
+            } catch (Exception e) {
+                model.addAttribute("error", "Error al buscar el socio: " + e.getMessage());
+            }
+        }
+        return "socios/findSocioByDni";
+    }
+
 }
