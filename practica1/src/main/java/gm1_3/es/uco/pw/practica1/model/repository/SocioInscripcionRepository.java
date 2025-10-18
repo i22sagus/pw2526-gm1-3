@@ -5,11 +5,11 @@ import java.sql.SQLException;
 import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
-import org.springframework.stereotype.Repository;
 import org.springframework.lang.NonNull;
-
+import org.springframework.stereotype.Repository;
 
 import gm1_3.es.uco.pw.practica1.model.domain.Inscripcion;
 import gm1_3.es.uco.pw.practica1.model.domain.Socio;
@@ -25,17 +25,21 @@ public class SocioInscripcionRepository {
     // -------------------------------
 
     public List<Inscripcion> findAllInscripciones() {
-        String sql = "SELECT * FROM Inscripcion";
+        String sql = "SELECT * FROM `Inscripcion`";
         return jdbcTemplate.query(sql, new InscripcionRowMapper());
     }
 
     public Inscripcion findInscripcionById(int id) {
-        String sql = "SELECT * FROM Inscripcion WHERE inscripcionId = ?";
-        return jdbcTemplate.queryForObject(sql, new InscripcionRowMapper(), id);
+        String sql = "SELECT * FROM `Inscripcion` WHERE `inscripcionId` = ?";
+        try {
+            return jdbcTemplate.queryForObject(sql, new InscripcionRowMapper(), id);
+        } catch (DataAccessException e) {
+            return null;
+        }
     }
 
     public int addInscripcion(Inscripcion inscripcion) {
-        String sql = "INSERT INTO Inscripcion (inscripcionId, tipo, cuota, fechaCreacion) VALUES (?, ?, ?, ?)";
+        String sql = "INSERT INTO `Inscripcion` (`inscripcionId`, `tipo`, `cuota`, `fechaCreacion`) VALUES (?, ?, ?, ?)";
         return jdbcTemplate.update(sql,
                 inscripcion.getInscripcionId(),
                 inscripcion.getTipo(),
@@ -44,7 +48,7 @@ public class SocioInscripcionRepository {
     }
 
     public int updateInscripcion(Inscripcion inscripcion) {
-        String sql = "UPDATE Inscripcion SET tipo = ?, cuota = ?, fechaCreacion = ? WHERE inscripcionId = ?";
+        String sql = "UPDATE `Inscripcion` SET `tipo` = ?, `cuota` = ?, `fechaCreacion` = ? WHERE `inscripcionId` = ?";
         return jdbcTemplate.update(sql,
                 inscripcion.getTipo(),
                 inscripcion.getCuota(),
@@ -53,7 +57,7 @@ public class SocioInscripcionRepository {
     }
 
     public int deleteInscripcion(int id) {
-        String sql = "DELETE FROM Inscripcion WHERE inscripcionId = ?";
+        String sql = "DELETE FROM `Inscripcion` WHERE `inscripcionId` = ?";
         return jdbcTemplate.update(sql, id);
     }
 
@@ -62,22 +66,26 @@ public class SocioInscripcionRepository {
     // -------------------------------
 
     public List<Socio> findAllSocios() {
-        String sql = "SELECT * FROM Socio";
+        String sql = "SELECT * FROM `SOCIO`"; // tu tabla se llama SOCIO
         return jdbcTemplate.query(sql, new SocioRowMapper());
     }
 
     public Socio findSocioByDni(String dni) {
-        String sql = "SELECT * FROM Socio WHERE dni = ?";
-        return jdbcTemplate.queryForObject(sql, new SocioRowMapper(), dni);
+        String sql = "SELECT * FROM `SOCIO` WHERE `dni` = ?";
+        try {
+            return jdbcTemplate.queryForObject(sql, new SocioRowMapper(), dni);
+        } catch (DataAccessException e) {
+            return null;
+        }
     }
 
     public List<Socio> findSociosByInscripcion(int inscripcionId) {
-        String sql = "SELECT * FROM Socio WHERE inscripcionId = ?";
+        String sql = "SELECT * FROM `SOCIO` WHERE `inscripcionId` = ?";
         return jdbcTemplate.query(sql, new SocioRowMapper(), inscripcionId);
     }
 
     public int addSocio(Socio socio) {
-        String sql = "INSERT INTO Socio (dni, nombre, apellidos, fechaNacimiento, direccion, fechaAlta, tituloPatron, esTitular, inscripcionId) " +
+        String sql = "INSERT INTO `SOCIO` (`dni`, `nombre`, `apellidos`, `fechaNacimiento`, `direccion`, `fechaAlta`, `tituloPatron`, `esTitular`, `inscripcionId`) " +
                      "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)";
         return jdbcTemplate.update(sql,
                 socio.getDni(),
@@ -92,8 +100,8 @@ public class SocioInscripcionRepository {
     }
 
     public int updateSocio(Socio socio) {
-        String sql = "UPDATE Socio SET nombre = ?, apellidos = ?, fechaNacimiento = ?, direccion = ?, " +
-                     "fechaAlta = ?, tituloPatron = ?, esTitular = ?, inscripcionId = ? WHERE dni = ?";
+        String sql = "UPDATE `SOCIO` SET `nombre` = ?, `apellidos` = ?, `fechaNacimiento` = ?, `direccion` = ?, " +
+                     "`fechaAlta` = ?, `tituloPatron` = ?, `esTitular` = ?, `inscripcionId` = ? WHERE `dni` = ?";
         return jdbcTemplate.update(sql,
                 socio.getNombre(),
                 socio.getApellidos(),
@@ -107,7 +115,7 @@ public class SocioInscripcionRepository {
     }
 
     public int deleteSocio(String dni) {
-        String sql = "DELETE FROM Socio WHERE dni = ?";
+        String sql = "DELETE FROM `SOCIO` WHERE `dni` = ?";
         return jdbcTemplate.update(sql, dni);
     }
 
@@ -121,8 +129,11 @@ public class SocioInscripcionRepository {
             Inscripcion inscripcion = new Inscripcion();
             inscripcion.setInscripcionId(rs.getInt("inscripcionId"));
             inscripcion.setTipo(rs.getString("tipo"));
+            // fechaCreacion puede ser null → comprobar
+            if (rs.getDate("fechaCreacion") != null) {
+                inscripcion.setFechaCreacion(rs.getDate("fechaCreacion").toLocalDate());
+            }
             inscripcion.setCuota(rs.getFloat("cuota"));
-            inscripcion.setFechaCreacion(rs.getDate("fechaCreacion").toLocalDate());
             return inscripcion;
         }
     }
@@ -134,9 +145,13 @@ public class SocioInscripcionRepository {
             socio.setDni(rs.getString("dni"));
             socio.setNombre(rs.getString("nombre"));
             socio.setApellidos(rs.getString("apellidos"));
-            socio.setFechaNacimiento(rs.getDate("fechaNacimiento").toLocalDate());
+            if (rs.getDate("fechaNacimiento") != null) {
+                socio.setFechaNacimiento(rs.getDate("fechaNacimiento").toLocalDate());
+            }
             socio.setDireccion(rs.getString("direccion"));
-            socio.setFechaAlta(rs.getDate("fechaAlta").toLocalDate());
+            if (rs.getDate("fechaAlta") != null) {
+                socio.setFechaAlta(rs.getDate("fechaAlta").toLocalDate());
+            }
             socio.setTituloPatron(rs.getBoolean("tituloPatron"));
             socio.setEsTitular(rs.getBoolean("esTitular"));
             socio.setInscripcionId(rs.getInt("inscripcionId"));
