@@ -1,7 +1,6 @@
 package gm1_3.es.uco.pw.practica1.model.domain;
 
 import java.time.LocalDate;
-import org.springframework.jdbc.core.JdbcTemplate;
 
 public class Patron {
     private String dniPatron_;      // PK

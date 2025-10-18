@@ -8,6 +8,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Repository;
+import org.springframework.lang.NonNull;
+
 
 import gm1_3.es.uco.pw.practica1.model.domain.Inscripcion;
 import gm1_3.es.uco.pw.practica1.model.domain.Socio;
@@ -115,7 +117,7 @@ public class SocioInscripcionRepository {
 
     private static class InscripcionRowMapper implements RowMapper<Inscripcion> {
         @Override
-        public Inscripcion mapRow(ResultSet rs, int rowNum) throws SQLException {
+        public Inscripcion mapRow(@NonNull ResultSet rs, int rowNum) throws SQLException {
             Inscripcion inscripcion = new Inscripcion();
             inscripcion.setInscripcionId(rs.getInt("inscripcionId"));
             inscripcion.setTipo(rs.getString("tipo"));
@@ -127,7 +129,7 @@ public class SocioInscripcionRepository {
 
     private static class SocioRowMapper implements RowMapper<Socio> {
         @Override
-        public Socio mapRow(ResultSet rs, int rowNum) throws SQLException {
+        public Socio mapRow(@NonNull ResultSet rs, int rowNum) throws SQLException {
             Socio socio = new Socio();
             socio.setDni(rs.getString("dni"));
             socio.setNombre(rs.getString("nombre"));

@@ -12,6 +12,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Repository;
+import org.springframework.lang.NonNull;
+
 
 @Repository
 public class EmbarcacionAlquilerReservaRepository {
@@ -156,7 +158,7 @@ public class EmbarcacionAlquilerReservaRepository {
 
     private static class EmbarcacionRowMapper implements RowMapper<Embarcacion> {
         @Override
-        public Embarcacion mapRow(ResultSet rs, int rowNum) throws SQLException {
+        public Embarcacion mapRow(@NonNull ResultSet rs, int rowNum) throws SQLException {
             Embarcacion e = new Embarcacion();
             e.setMatricula(rs.getString("matricula"));
             e.setTipo(rs.getString("tipo"));
@@ -172,7 +174,7 @@ public class EmbarcacionAlquilerReservaRepository {
 
     private static class AlquilerRowMapper implements RowMapper<Alquiler> {
         @Override
-        public Alquiler mapRow(ResultSet rs, int rowNum) throws SQLException {
+        public Alquiler mapRow(@NonNull ResultSet rs, int rowNum) throws SQLException {
             Alquiler a = new Alquiler();
             a.setAlquilerId(rs.getInt("alquiler_id"));
             a.setInscripcionId(rs.getInt("inscripcion_id"));
@@ -187,7 +189,7 @@ public class EmbarcacionAlquilerReservaRepository {
 
     private static class ReservaRowMapper implements RowMapper<Reserva> {
         @Override
-        public Reserva mapRow(ResultSet rs, int rowNum) throws SQLException {
+        public Reserva mapRow(@NonNull ResultSet rs, int rowNum) throws SQLException {
             Reserva r = new Reserva();
             r.setReservaId(rs.getInt("reserva_id"));
             r.setDni(rs.getInt("dni"));

@@ -8,6 +8,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Repository;
+import org.springframework.lang.NonNull;
 
 import gm1_3.es.uco.pw.practica1.model.domain.Patron;
 /**
@@ -72,14 +73,20 @@ public class PatronRepository {
     // -----------------------------------
     private static class PatronRowMapper implements RowMapper<Patron> {
         @Override
-        public Patron mapRow(ResultSet rs, int rowNum) throws SQLException {
+
+        public Patron mapRow(@NonNull ResultSet rs, int rowNum) throws SQLException {
             Patron patron = new Patron();
             patron.setDniPatron(rs.getString("dniPatron"));
             patron.setNombre(rs.getString("nombre"));
             patron.setApellidos(rs.getString("apellidos"));
             patron.setFechaNacimiento(rs.getDate("fechaNacimiento").toLocalDate());
-            patron.setFechaTitulo(rs.getDate("fechaTitulo").toLocalDate());
+            
+            java.sql.Date fechaTituloSql = rs.getDate("fechaTitulo");
+            patron.setFechaTitulo(fechaTituloSql != null ? fechaTituloSql.toLocalDate() : null);
+
             return patron;
         }
+
+
     }
 }
