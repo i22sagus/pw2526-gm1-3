@@ -1,0 +1,202 @@
+package gm1_3.es.uco.pw.practica1.model.repository;
+
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.util.List;
+
+import gm1_3.es.uco.pw.practica1.model.domain.Alquiler;
+import gm1_3.es.uco.pw.practica1.model.domain.Embarcacion;
+import gm1_3.es.uco.pw.practica1.model.domain.Reserva;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.RowMapper;
+import org.springframework.stereotype.Repository;
+
+@Repository
+public class EmbarcacionAlquilerReservaRepository {
+
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
+
+    // -------------------------------
+    // EMBARCACIONES
+    // -------------------------------
+
+    public List<Embarcacion> findAllEmbarcaciones() {
+        String sql = "SELECT * FROM Embarcacion";
+        return jdbcTemplate.query(sql, new EmbarcacionRowMapper());
+    }
+
+    public Embarcacion findEmbarcacionByMatricula(String matricula) {
+        String sql = "SELECT * FROM Embarcacion WHERE matricula = ?";
+        return jdbcTemplate.queryForObject(sql, new EmbarcacionRowMapper(), matricula);
+    }
+
+    public int addEmbarcacion(Embarcacion embarcacion) {
+        String sql = "INSERT INTO Embarcacion (matricula, tipo, nombre, plazas, eslora, manga, calado, patron_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
+        return jdbcTemplate.update(sql,
+                embarcacion.getMatricula(),
+                embarcacion.getTipo(),
+                embarcacion.getNombre(),
+                embarcacion.getPlazas(),
+                embarcacion.getEslora(),
+                embarcacion.getManga(),
+                embarcacion.getCalado(),
+                embarcacion.getPatronId());
+    }
+
+    public int updateEmbarcacion(Embarcacion embarcacion) {
+        String sql = "UPDATE Embarcacion SET tipo = ?, nombre = ?, plazas = ?, eslora = ?, manga = ?, calado = ?, patron_id = ? WHERE matricula = ?";
+        return jdbcTemplate.update(sql,
+                embarcacion.getTipo(),
+                embarcacion.getNombre(),
+                embarcacion.getPlazas(),
+                embarcacion.getEslora(),
+                embarcacion.getManga(),
+                embarcacion.getCalado(),
+                embarcacion.getPatronId(),
+                embarcacion.getMatricula());
+    }
+
+    public int deleteEmbarcacion(String matricula) {
+        String sql = "DELETE FROM Embarcacion WHERE matricula = ?";
+        return jdbcTemplate.update(sql, matricula);
+    }
+
+    // -------------------------------
+    // ALQUILERES
+    // -------------------------------
+
+    public List<Alquiler> findAllAlquileres() {
+        String sql = "SELECT * FROM Alquiler";
+        return jdbcTemplate.query(sql, new AlquilerRowMapper());
+    }
+
+    public Alquiler findAlquilerById(int id) {
+        String sql = "SELECT * FROM Alquiler WHERE alquiler_id = ?";
+        return jdbcTemplate.queryForObject(sql, new AlquilerRowMapper(), id);
+    }
+
+    public int addAlquiler(Alquiler alquiler) {
+        String sql = "INSERT INTO Alquiler (alquiler_id, inscripcion_id, matricula, fecha_inicio, fecha_fin, plazas, precio_total) VALUES (?, ?, ?, ?, ?, ?, ?)";
+        return jdbcTemplate.update(sql,
+                alquiler.getAlquilerId(),
+                alquiler.getInscripcionId(),
+                alquiler.getMatricula(),
+                alquiler.getFechaInicio(),
+                alquiler.getFechaFin(),
+                alquiler.getPlazas(),
+                alquiler.getPrecioTotal());
+    }
+
+    public int updateAlquiler(Alquiler alquiler) {
+        String sql = "UPDATE Alquiler SET inscripcion_id = ?, matricula = ?, fecha_inicio = ?, fecha_fin = ?, plazas = ?, precio_total = ? WHERE alquiler_id = ?";
+        return jdbcTemplate.update(sql,
+                alquiler.getInscripcionId(),
+                alquiler.getMatricula(),
+                alquiler.getFechaInicio(),
+                alquiler.getFechaFin(),
+                alquiler.getPlazas(),
+                alquiler.getPrecioTotal(),
+                alquiler.getAlquilerId());
+    }
+
+    public int deleteAlquiler(int id) {
+        String sql = "DELETE FROM Alquiler WHERE alquiler_id = ?";
+        return jdbcTemplate.update(sql, id);
+    }
+
+    // -------------------------------
+    // RESERVAS
+    // -------------------------------
+
+    public List<Reserva> findAllReservas() {
+        String sql = "SELECT * FROM Reserva";
+        return jdbcTemplate.query(sql, new ReservaRowMapper());
+    }
+
+    public Reserva findReservaById(int id) {
+        String sql = "SELECT * FROM Reserva WHERE reserva_id = ?";
+        return jdbcTemplate.queryForObject(sql, new ReservaRowMapper(), id);
+    }
+
+    public int addReserva(Reserva reserva) {
+        String sql = "INSERT INTO Reserva (reserva_id, dni, matricula, fecha, plazas, proposito, precio) VALUES (?, ?, ?, ?, ?, ?, ?)";
+        return jdbcTemplate.update(sql,
+                reserva.getReservaId(),
+                reserva.getDni(),
+                reserva.getMatricula(),
+                reserva.getFecha(),
+                reserva.getPlazas(),
+                reserva.getProposito(),
+                reserva.getPrecio());
+    }
+
+    public int updateReserva(Reserva reserva) {
+        String sql = "UPDATE Reserva SET dni = ?, matricula = ?, fecha = ?, plazas = ?, proposito = ?, precio = ? WHERE reserva_id = ?";
+        return jdbcTemplate.update(sql,
+                reserva.getDni(),
+                reserva.getMatricula(),
+                reserva.getFecha(),
+                reserva.getPlazas(),
+                reserva.getProposito(),
+                reserva.getPrecio(),
+                reserva.getReservaId());
+    }
+
+    public int deleteReserva(int id) {
+        String sql = "DELETE FROM Reserva WHERE reserva_id = ?";
+        return jdbcTemplate.update(sql, id);
+    }
+
+    // -------------------------------
+    // ROW MAPPERS
+    // -------------------------------
+
+    private static class EmbarcacionRowMapper implements RowMapper<Embarcacion> {
+        @Override
+        public Embarcacion mapRow(ResultSet rs, int rowNum) throws SQLException {
+            Embarcacion e = new Embarcacion();
+            e.setMatricula(rs.getString("matricula"));
+            e.setTipo(rs.getString("tipo"));
+            e.setNombre(rs.getString("nombre"));
+            e.setPlazas(rs.getInt("plazas"));
+            e.setEslora(rs.getFloat("eslora"));
+            e.setManga(rs.getFloat("manga"));
+            e.setCalado(rs.getFloat("calado"));
+            e.setPatronId(rs.getInt("patron_id"));
+            return e;
+        }
+    }
+
+    private static class AlquilerRowMapper implements RowMapper<Alquiler> {
+        @Override
+        public Alquiler mapRow(ResultSet rs, int rowNum) throws SQLException {
+            Alquiler a = new Alquiler();
+            a.setAlquilerId(rs.getInt("alquiler_id"));
+            a.setInscripcionId(rs.getInt("inscripcion_id"));
+            a.setMatricula(rs.getString("matricula"));
+            a.setFechaInicio(rs.getDate("fecha_inicio").toLocalDate());
+            a.setFechaFin(rs.getDate("fecha_fin").toLocalDate());
+            a.setPlazas(rs.getInt("plazas"));
+            a.setPrecioTotal(rs.getFloat("precio_total"));
+            return a;
+        }
+    }
+
+    private static class ReservaRowMapper implements RowMapper<Reserva> {
+        @Override
+        public Reserva mapRow(ResultSet rs, int rowNum) throws SQLException {
+            Reserva r = new Reserva();
+            r.setReservaId(rs.getInt("reserva_id"));
+            r.setDni(rs.getInt("dni"));
+            r.setMatricula(rs.getString("matricula"));
+            r.setFecha(rs.getDate("fecha").toLocalDate());
+            r.setPlazas(rs.getInt("plazas"));
+            r.setProposito(rs.getString("proposito"));
+            r.setPrecio(rs.getFloat("precio"));
+            return r;
+        }
+    }
+}
