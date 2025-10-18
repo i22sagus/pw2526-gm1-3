@@ -1,4 +1,4 @@
-package gm1_3.es.uco.pw.practica1.Clases;
+package gm1_3.model.domain.Clases;
 
 import org.springframework.jdbc.core.JdbcTemplate;
 
