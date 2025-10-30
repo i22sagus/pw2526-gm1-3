@@ -6,6 +6,7 @@ import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataAccessException;
+import org.springframework.dao.EmptyResultDataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.lang.NonNull;
@@ -70,14 +71,28 @@ public class SocioInscripcionRepository {
         return jdbcTemplate.query(sql, new SocioRowMapper());
     }
 
-    public Socio findSocioByDni(String dni) {
+    /*public Socio findSocioByDni(String dni) {
         String sql = "SELECT * FROM `SOCIO` WHERE `dni` = ?";
         try {
             return jdbcTemplate.queryForObject(sql, new SocioRowMapper(), dni);
         } catch (DataAccessException e) {
             return null;
         }
+    }*/
+
+    public Socio findSocioByDni(String dni) {
+        String sql = "SELECT * FROM SOCIO WHERE TRIM(LOWER(dni)) = LOWER(?)";
+        try {
+            return jdbcTemplate.queryForObject(sql, new SocioRowMapper(), dni.trim());
+        } catch (EmptyResultDataAccessException e) {
+            System.out.println("No se encontró socio con dni=" + dni);
+            return null;
+        } catch (DataAccessException e) {
+            e.printStackTrace();
+            return null;
+        }
     }
+
 
     public List<Socio> findSociosByInscripcion(int inscripcionId) {
         String sql = "SELECT * FROM `SOCIO` WHERE `inscripcionId` = ?";
@@ -145,16 +160,16 @@ public class SocioInscripcionRepository {
             socio.setDni(rs.getString("dni"));
             socio.setNombre(rs.getString("nombre"));
             socio.setApellidos(rs.getString("apellidos"));
-            if (rs.getDate("fechaNacimiento") != null) {
-                socio.setFechaNacimiento(rs.getDate("fechaNacimiento").toLocalDate());
+            if (rs.getDate("fecha_nacimiento") != null) {
+                socio.setFechaNacimiento(rs.getDate("fecha_nacimiento").toLocalDate());
             }
             socio.setDireccion(rs.getString("direccion"));
-            if (rs.getDate("fechaAlta") != null) {
-                socio.setFechaAlta(rs.getDate("fechaAlta").toLocalDate());
+            if (rs.getDate("fecha_alta") != null) {
+                socio.setFechaAlta(rs.getDate("fecha_alta").toLocalDate());
             }
-            socio.setTituloPatron(rs.getBoolean("tituloPatron"));
-            socio.setEsTitular(rs.getBoolean("esTitular"));
-            socio.setInscripcionId(rs.getInt("inscripcionId"));
+            socio.setTituloPatron(rs.getBoolean("titulo_patron"));
+            socio.setEsTitular(rs.getBoolean("es_titular"));
+            socio.setInscripcionId(rs.getInt("inscripcion_id"));
             return socio;
         }
     }

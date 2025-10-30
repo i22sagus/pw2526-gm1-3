@@ -192,6 +192,7 @@ public class SociosController {
     @GetMapping("/socios/buscar")
     public String buscarSocio(@RequestParam(required = false) String dni, Model model) {
         if (dni != null && !dni.isBlank()) {
+            dni = dni.trim();
             try {
                 Socio s = repo.findSocioByDni(dni);
                 if (s != null) {
