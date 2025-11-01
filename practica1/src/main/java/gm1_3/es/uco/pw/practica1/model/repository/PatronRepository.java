@@ -5,6 +5,8 @@ import java.sql.SQLException;
 import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataAccessException;
+import org.springframework.dao.EmptyResultDataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Repository;
@@ -25,7 +27,7 @@ public class PatronRepository {
     // CRUD - CREATE
     // -----------------------------------
     public int addPatron(Patron patron) {
-        String sql = "INSERT INTO Patron (dniPatron, nombre, apellidos, fechaNacimiento, fechaTitulo) VALUES (?, ?, ?, ?, ?)";
+        String sql = "INSERT INTO PATRON (dni_patron, nombre, apellidos, fecha_nacimiento, fecha_titulo) VALUES (?, ?, ?, ?, ?)";
         return jdbcTemplate.update(sql,
                 patron.getDniPatron(),
                 patron.getNombre(),
@@ -38,20 +40,28 @@ public class PatronRepository {
     // READ
     // -----------------------------------
     public List<Patron> findAll() {
-        String sql = "SELECT * FROM Patron";
+        String sql = "SELECT * FROM PATRON";
         return jdbcTemplate.query(sql, new PatronRowMapper());
     }
 
     public Patron findByDni(String dniPatron) {
-        String sql = "SELECT * FROM Patron WHERE dniPatron = ?";
-        return jdbcTemplate.queryForObject(sql, new PatronRowMapper(), dniPatron);
+        String sql = "SELECT * FROM PATRON WHERE dni_patron = ?";
+        try {
+            return jdbcTemplate.queryForObject(sql, new PatronRowMapper(), dniPatron);
+        } catch (EmptyResultDataAccessException e) {
+            System.out.println("No se encontró Patrón con dni_patron = " + dniPatron);
+            return null;
+        } catch (DataAccessException e) {
+            e.printStackTrace();
+            return null;
+        }
     }
 
     // -----------------------------------
     // UPDATE
     // -----------------------------------
     public int updatePatron(Patron patron) {
-        String sql = "UPDATE Patron SET nombre = ?, apellidos = ?, fechaNacimiento = ?, fechaTitulo = ? WHERE dniPatron = ?";
+        String sql = "UPDATE Patron SET nombre = ?, apellidos = ?, fecha_nacimiento = ?, fecha_titulo = ? WHERE dni_patron = ?";
         return jdbcTemplate.update(sql,
                 patron.getNombre(),
                 patron.getApellidos(),
@@ -64,7 +74,7 @@ public class PatronRepository {
     // DELETE
     // -----------------------------------
     public int deletePatron(String dniPatron) {
-        String sql = "DELETE FROM Patron WHERE dniPatron = ?";
+        String sql = "DELETE FROM PATRON WHERE dni_patron = ?";
         return jdbcTemplate.update(sql, dniPatron);
     }
 
@@ -76,13 +86,15 @@ public class PatronRepository {
 
         public Patron mapRow(@NonNull ResultSet rs, int rowNum) throws SQLException {
             Patron patron = new Patron();
-            patron.setDniPatron(rs.getString("dniPatron"));
+            patron.setDniPatron(rs.getString("dni_patron"));
             patron.setNombre(rs.getString("nombre"));
             patron.setApellidos(rs.getString("apellidos"));
-            patron.setFechaNacimiento(rs.getDate("fechaNacimiento").toLocalDate());
-            
-            java.sql.Date fechaTituloSql = rs.getDate("fechaTitulo");
-            patron.setFechaTitulo(fechaTituloSql != null ? fechaTituloSql.toLocalDate() : null);
+            if (rs.getDate("fecha_nacimiento") != null) {
+                patron.setFechaNacimiento(rs.getDate("fecha_nacimiento").toLocalDate());
+            }
+            if (rs.getDate("fecha_titulo") != null) {
+                patron.setFechaTitulo(rs.getDate("fecha_titulo").toLocalDate());
+            }
 
             return patron;
         }

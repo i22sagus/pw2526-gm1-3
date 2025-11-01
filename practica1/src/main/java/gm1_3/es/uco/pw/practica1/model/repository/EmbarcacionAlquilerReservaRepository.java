@@ -9,6 +9,7 @@ import gm1_3.es.uco.pw.practica1.model.domain.Embarcacion;
 import gm1_3.es.uco.pw.practica1.model.domain.Reserva;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.EmptyResultDataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Repository;
@@ -26,17 +27,22 @@ public class EmbarcacionAlquilerReservaRepository {
     // -------------------------------
 
     public List<Embarcacion> findAllEmbarcaciones() {
-        String sql = "SELECT * FROM Embarcacion";
+        String sql = "SELECT * FROM EMBARCACION";
         return jdbcTemplate.query(sql, new EmbarcacionRowMapper());
     }
 
     public Embarcacion findEmbarcacionByMatricula(String matricula) {
-        String sql = "SELECT * FROM Embarcacion WHERE matricula = ?";
-        return jdbcTemplate.queryForObject(sql, new EmbarcacionRowMapper(), matricula);
+        String sql = "SELECT * FROM EMBARCACION WHERE matricula = ?";
+        try {
+            return jdbcTemplate.queryForObject(sql, new EmbarcacionRowMapper(), matricula);
+        } catch (EmptyResultDataAccessException e) {
+            System.out.println("No se encontró embarcación con matrícula = " + matricula);
+            return null;
+        }
     }
 
     public int addEmbarcacion(Embarcacion embarcacion) {
-        String sql = "INSERT INTO Embarcacion (matricula, tipo, nombre, plazas, eslora, manga, calado, patron_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
+        String sql = "INSERT INTO EMBARCACION (matricula, tipo, nombre, plazas, eslora, manga, calado, patron_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
         return jdbcTemplate.update(sql,
                 embarcacion.getMatricula(),
                 embarcacion.getTipo(),
@@ -71,17 +77,21 @@ public class EmbarcacionAlquilerReservaRepository {
     // -------------------------------
 
     public List<Alquiler> findAllAlquileres() {
-        String sql = "SELECT * FROM Alquiler";
+        String sql = "SELECT * FROM ALQUILER";
         return jdbcTemplate.query(sql, new AlquilerRowMapper());
     }
 
     public Alquiler findAlquilerById(int id) {
-        String sql = "SELECT * FROM Alquiler WHERE alquiler_id = ?";
-        return jdbcTemplate.queryForObject(sql, new AlquilerRowMapper(), id);
+        String sql = "SELECT * FROM ALQUILER WHERE alquiler_id = ?";
+        try {
+            return jdbcTemplate.queryForObject(sql, new AlquilerRowMapper(), id);
+        } catch (EmptyResultDataAccessException e) {
+            return null;
+        }
     }
 
     public int addAlquiler(Alquiler alquiler) {
-        String sql = "INSERT INTO Alquiler (alquiler_id, inscripcion_id, matricula, fecha_inicio, fecha_fin, plazas, precio_total) VALUES (?, ?, ?, ?, ?, ?, ?)";
+        String sql = "INSERT INTO ALQUILER (alquiler_id, inscripcion_id, matricula, fecha_inicio, fecha_fin, plazas, precio_total) VALUES (?, ?, ?, ?, ?, ?, ?)";
         return jdbcTemplate.update(sql,
                 alquiler.getAlquilerId(),
                 alquiler.getInscripcionId(),
@@ -93,7 +103,7 @@ public class EmbarcacionAlquilerReservaRepository {
     }
 
     public int updateAlquiler(Alquiler alquiler) {
-        String sql = "UPDATE Alquiler SET inscripcion_id = ?, matricula = ?, fecha_inicio = ?, fecha_fin = ?, plazas = ?, precio_total = ? WHERE alquiler_id = ?";
+        String sql = "UPDATE ALQUILER SET inscripcion_id = ?, matricula = ?, fecha_inicio = ?, fecha_fin = ?, plazas = ?, precio_total = ? WHERE alquiler_id = ?";
         return jdbcTemplate.update(sql,
                 alquiler.getInscripcionId(),
                 alquiler.getMatricula(),
@@ -105,7 +115,7 @@ public class EmbarcacionAlquilerReservaRepository {
     }
 
     public int deleteAlquiler(int id) {
-        String sql = "DELETE FROM Alquiler WHERE alquiler_id = ?";
+        String sql = "DELETE FROM ALQUILER WHERE alquiler_id = ?";
         return jdbcTemplate.update(sql, id);
     }
 
@@ -114,17 +124,21 @@ public class EmbarcacionAlquilerReservaRepository {
     // -------------------------------
 
     public List<Reserva> findAllReservas() {
-        String sql = "SELECT * FROM Reserva";
+        String sql = "SELECT * FROM RESERVA ";
         return jdbcTemplate.query(sql, new ReservaRowMapper());
     }
 
     public Reserva findReservaById(int id) {
-        String sql = "SELECT * FROM Reserva WHERE reserva_id = ?";
-        return jdbcTemplate.queryForObject(sql, new ReservaRowMapper(), id);
+        String sql = "SELECT * FROM RESERVA WHERE reserva_id = ?";
+        try {
+            return jdbcTemplate.queryForObject(sql, new ReservaRowMapper(), id);
+        } catch (EmptyResultDataAccessException e) {
+            return null;
+        }
     }
 
     public int addReserva(Reserva reserva) {
-        String sql = "INSERT INTO Reserva (reserva_id, dni, matricula, fecha, plazas, proposito, precio) VALUES (?, ?, ?, ?, ?, ?, ?)";
+        String sql = "INSERT INTO RESERVA (reserva_id, dni, matricula, fecha, plazas, proposito, precio) VALUES (?, ?, ?, ?, ?, ?, ?)";
         return jdbcTemplate.update(sql,
                 reserva.getReservaId(),
                 reserva.getDni(),
@@ -136,7 +150,7 @@ public class EmbarcacionAlquilerReservaRepository {
     }
 
     public int updateReserva(Reserva reserva) {
-        String sql = "UPDATE Reserva SET dni = ?, matricula = ?, fecha = ?, plazas = ?, proposito = ?, precio = ? WHERE reserva_id = ?";
+        String sql = "UPDATE RESERVA SET dni = ?, matricula = ?, fecha = ?, plazas = ?, proposito = ?, precio = ? WHERE reserva_id = ?";
         return jdbcTemplate.update(sql,
                 reserva.getDni(),
                 reserva.getMatricula(),
@@ -148,7 +162,7 @@ public class EmbarcacionAlquilerReservaRepository {
     }
 
     public int deleteReserva(int id) {
-        String sql = "DELETE FROM Reserva WHERE reserva_id = ?";
+        String sql = "DELETE FROM RESERVA WHERE reserva_id = ?";
         return jdbcTemplate.update(sql, id);
     }
 
@@ -179,8 +193,10 @@ public class EmbarcacionAlquilerReservaRepository {
             a.setAlquilerId(rs.getInt("alquiler_id"));
             a.setInscripcionId(rs.getInt("inscripcion_id"));
             a.setMatricula(rs.getString("matricula"));
-            a.setFechaInicio(rs.getDate("fecha_inicio").toLocalDate());
-            a.setFechaFin(rs.getDate("fecha_fin").toLocalDate());
+            if (rs.getDate("fecha_inicio") != null)
+                a.setFechaInicio(rs.getDate("fecha_inicio").toLocalDate());
+            if (rs.getDate("fecha_fin") != null)
+                a.setFechaFin(rs.getDate("fecha_fin").toLocalDate());
             a.setPlazas(rs.getInt("plazas"));
             a.setPrecioTotal(rs.getFloat("precio_total"));
             return a;
@@ -194,7 +210,8 @@ public class EmbarcacionAlquilerReservaRepository {
             r.setReservaId(rs.getInt("reserva_id"));
             r.setDni(rs.getInt("dni"));
             r.setMatricula(rs.getString("matricula"));
-            r.setFecha(rs.getDate("fecha").toLocalDate());
+            if (rs.getDate("fecha") != null)
+                r.setFecha(rs.getDate("fecha").toLocalDate());
             r.setPlazas(rs.getInt("plazas"));
             r.setProposito(rs.getString("proposito"));
             r.setPrecio(rs.getFloat("precio"));
