@@ -140,7 +140,13 @@ public class SociosController {
             }
         }
         
+        List<Socio> sociosExistentes = repo.findSociosByInscripcion(inscripcionId);
+        boolean tieneTitular = sociosExistentes.stream().anyMatch(Socio::isEsTitular);
+        
         model.addAttribute("inscripcionId", inscripcionId);
+        model.addAttribute("tieneTitular", tieneTitular);
+        model.addAttribute("numSociosExistentes", sociosExistentes.size());
+        
         return "socios/datos-socio-form";
     }
 

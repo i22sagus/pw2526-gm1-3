@@ -24,6 +24,17 @@
         
         <div class="alert alert-info" th:if="${inscripcionId != null}">
             <strong>Inscripción seleccionada:</strong> #<span th:text="${inscripcionId}">1</span>
+            <br/>
+            <!-- Show information about existing members -->
+            <span th:if="${numSociosExistentes != null && numSociosExistentes > 0}">
+                Esta inscripción ya tiene <strong th:text="${numSociosExistentes}">0</strong> socio(s) registrado(s).
+                <span th:if="${tieneTitular}">El nuevo socio será agregado como <strong>familiar</strong>.</span>
+                <span th:unless="${tieneTitular}">El nuevo socio será el <strong>titular</strong> de la inscripción.</span>
+            </span>
+            <span th:if="${numSociosExistentes == null || numSociosExistentes == 0}">
+                Esta inscripción no tiene socios aún. El nuevo socio será el <strong>titular</strong>.
+            </span>
+            <!-- </CHANGE> -->
         </div>
 
         <form th:action="@{/socios/inscribir/guardar}" method="post" class="mt-3">
@@ -62,12 +73,19 @@
                         ¿Tiene título de Patrón de Embarcación?
                     </label>
                 </div>
+                <!-- Conditionally set esTitular based on whether inscription has a titular -->
                 <div class="form-group">
-                    <label for="esTitular">
-                        <input type="checkbox" id="esTitular" name="esTitular" value="true" checked/>
-                        ¿Es Titular de la Inscripción?
-                    </label>
+                    <input type="hidden" name="esTitular" th:value="${tieneTitular ? 'false' : 'true'}"/>
+                    <div class="alert alert-info" style="margin: 0; padding: 0.5rem;">
+                        <span th:if="${tieneTitular}">
+                            ℹ️ Este socio será agregado como <strong>familiar</strong>
+                        </span>
+                        <span th:unless="${tieneTitular}">
+                            ℹ️ Este socio será el <strong>titular</strong> de la inscripción
+                        </span>
+                    </div>
                 </div>
+                <!-- </CHANGE> -->
             </div>
 
             <div class="btn-group">
