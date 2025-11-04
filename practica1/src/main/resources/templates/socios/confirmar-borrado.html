@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Confirmar Borrado de Socio - Club Náutico</title>
+    <link rel="stylesheet" th:href="@{/css/styles.css}">
+    <style>
+        .confirmation-box {
+            background-color: #fff3cd;
+            border: 2px solid #ffc107;
+            border-radius: 8px;
+            padding: 2rem;
+            margin: 2rem auto;
+            max-width: 600px;
+            text-align: center;
+        }
+        .confirmation-box h2 {
+            color: #856404;
+            margin-bottom: 1rem;
+        }
+        .socio-info {
+            background-color: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 4px;
+            padding: 1.5rem;
+            margin: 1.5rem 0;
+            text-align: left;
+        }
+        .socio-info p {
+            margin: 0.5rem 0;
+        }
+        .socio-info strong {
+            display: inline-block;
+            width: 150px;
+            font-weight: bold;
+        }
+        .warning-text {
+            color: #721c24;
+            background-color: #f8d7da;
+            border: 1px solid #f5c6cb;
+            border-radius: 4px;
+            padding: 1rem;
+            margin: 1.5rem 0;
+        }
+        .info-text {
+            color: #004085;
+            background-color: #d1ecf1;
+            border: 1px solid #bee5eb;
+            border-radius: 4px;
+            padding: 1rem;
+            margin: 1.5rem 0;
+        }
+        .form-group {
+            margin: 1.5rem 0;
+            text-align: left;
+        }
+        .form-group label {
+            display: block;
+            font-weight: bold;
+            margin-bottom: 0.5rem;
+            color: #333;
+        }
+        .form-group select {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 1rem;
+        }
+        .form-group select:focus {
+            outline: none;
+            border-color: #007bff;
+            box-shadow: 0 0 5px rgba(0, 123, 255, 0.5);
+        }
+        .btn-group-confirmation {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+            margin-top: 2rem;
+        }
+        .btn-group-confirmation form {
+            flex: 1;
+        }
+        .btn-group-confirmation button {
+            width: 100%;
+            padding: 0.75rem 1.5rem;
+            font-size: 1rem;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        .btn-delete {
+            background-color: #e74c3c;
+            color: white;
+        }
+        .btn-delete:hover {
+            background-color: #c0392b;
+        }
+        .btn-cancel {
+            background-color: #95a5a6;
+            color: white;
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .btn-cancel:hover {
+            background-color: #7f8c8d;
+        }
+        .inscription-type-badge {
+            display: inline-block;
+            padding: 0.4rem 0.8rem;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 0.9rem;
+            margin-top: 0.5rem;
+        }
+        .badge-individual {
+            background-color: #d1ecf1;
+            color: #004085;
+        }
+        .badge-familiar {
+            background-color: #d4edda;
+            color: #155724;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="container">
+            <div class="logo">⛵ Club Náutico</div>
+            <nav>
+                <a th:href="@{/}">Inicio</a>
+                <a th:href="@{/socios}">Socios</a>
+                <a th:href="@{/inscripciones}">Inscripciones</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="container">
+        <div class="confirmation-box">
+            <h2>⚠️ Confirmar Borrado de Socio</h2>
+
+            <div class="socio-info">
+                <p><strong>DNI:</strong> <span th:text="${socio.dni}">---</span></p>
+                <p><strong>Nombre:</strong> <span th:text="${socio.nombre}">---</span></p>
+                <p><strong>Apellidos:</strong> <span th:text="${socio.apellidos}">---</span></p>
+                <p><strong>Dirección:</strong> <span th:text="${socio.direccion}">---</span></p>
+                <p><strong>Fecha de Alta:</strong> <span th:text="${socio.fechaAlta}">---</span></p>
+                <p><strong>Es Titular:</strong> <span th:text="${socio.esTitular ? 'Sí' : 'No'}">---</span></p>
+                <!-- Display inscription type -->
+                <p><strong>Tipo de Inscripción:</strong> 
+                    <span class="inscription-type-badge" 
+                          th:classappend="${inscripcion.tipo == 'familiar' ? 'badge-familiar' : 'badge-individual'}"
+                          th:text="${inscripcion.tipo == 'familiar' ? 'FAMILIAR' : 'INDIVIDUAL'}">---</span>
+                </p>
+            </div>
+
+            <!-- Conditional display: if family inscription and socio is titular, show new titular selection -->
+            <div th:if="${inscripcion.tipo == 'familiar' && socio.esTitular && otrosSocios != null && !otrosSocios.isEmpty()}">
+                <div class="info-text">
+                    <strong>ℹ️ Información:</strong> Este socio es el titular de una inscripción familiar. 
+                    Debe seleccionar un nuevo titular mayor de edad para continuar.
+                </div>
+
+                <form method="post" th:action="@{/socios/{dni}/borrar(dni=${socio.dni})}" class="confirmation-form">
+                    <div class="form-group">
+                        <label for="nuevoTitularDni">Seleccionar Nuevo Titular:</label>
+                        <select id="nuevoTitularDni" name="nuevoTitularDni" required>
+                            <option value="">-- Seleccione un nuevo titular --</option>
+                            <option th:each="otrSocio : ${otrosSocios}" 
+                                    th:value="${otrSocio.dni}"
+                                    th:text="${otrSocio.nombre + ' ' + otrSocio.apellidos + ' (' + otrSocio.dni + ')'}">
+                            </option>
+                        </select>
+                    </div>
+
+                    <div class="warning-text">
+                        <strong>⚠️ Atención:</strong> Esta acción eliminará permanentemente al socio del sistema. 
+                        El socio seleccionado se convertirá en el nuevo titular de la inscripción. No se puede deshacer.
+                    </div>
+
+                    <div class="btn-group-confirmation">
+                        <button type="submit" class="btn-delete">Sí, Borrar y Reasignar Titular</button>
+                        <a th:href="@{/socios}" class="btn-cancel">Cancelar</a>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Display for individual inscriptions or non-titular family members -->
+            <div th:if="${inscripcion.tipo == 'individual' || !socio.esTitular || (otrosSocios == null || otrosSocios.isEmpty())}">
+                <div class="warning-text">
+                    <strong>⚠️ Atención:</strong> Esta acción eliminará permanentemente al socio del sistema. No se puede deshacer. 
+                    ¿Está seguro de que desea continuar?
+                </div>
+
+                <div class="btn-group-confirmation">
+                    <form method="post" th:action="@{/socios/{dni}/borrar(dni=${socio.dni})}">
+                        <button type="submit" class="btn-delete">Sí, Borrar Socio</button>
+                    </form>
+                    <a th:href="@{/socios}" class="btn-cancel">Cancelar</a>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer>
+        <p>&copy; 2025 Club Náutico - Gestión de Embarcaciones</p>
+    </footer>
+</body>
+</html>

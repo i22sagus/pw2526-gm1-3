@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Asignar Patrón a Embarcación - Club Náutico</title>
+    <link rel="stylesheet" th:href="@{/css/styles.css}">
+</head>
+<body>
+    <header>
+        <div class="container">
+            <div class="logo">⛵ Club Náutico</div>
+            <nav>
+                <a th:href="@{/}">Inicio</a>
+                <a th:href="@{/embarcaciones}">Embarcaciones</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="container">
+        <h1 class="mt-3 mb-3">Asignar Patrón a Embarcación</h1>
+
+        <div class="card mt-3">
+            <h2 style="color: #003d6b; margin-bottom: 1.5rem;">Información de la Embarcación</h2>
+            <div class="details-grid">
+                <div class="detail-item">
+                    <span class="detail-label">Matrícula</span>
+                    <span class="detail-value" th:text="${embarcacion.matricula}">---</span>
+                </div>
+                <div class="detail-item">
+                    <span class="detail-label">Nombre</span>
+                    <span class="detail-value" th:text="${embarcacion.nombre}">---</span>
+                </div>
+                <div class="detail-item">
+                    <span class="detail-label">Tipo</span>
+                    <span class="detail-value" th:text="${embarcacion.tipo}">---</span>
+                </div>
+            </div>
+        </div>
+
+        <div th:if="${embarcacion.patronAsignado}" class="alert alert-warning mt-3">
+            ⚠️ Esta embarcación ya tiene asignado el patrón: <strong th:text="${embarcacion.patronAsignado}">---</strong>
+            Si continúa, será reemplazado.
+        </div>
+
+        <form th:action="@{/api/embarcaciones/asociar-patron}" method="post" class="mt-3">
+            <input type="hidden" name="matricula" th:value="${embarcacion.matricula}"/>
+            
+            <div class="form-group">
+                <label for="dniPatron">DNI del Patrón *</label>
+                <input type="text" id="dniPatron" name="dniPatron" placeholder="Ej: 12345678A" required/>
+            </div>
+
+            <div class="btn-group">
+                <button type="submit" class="btn btn-primary">✓ Asignar Patrón</button>
+                <a th:href="@{/embarcaciones}" class="btn btn-secondary">← Cancelar</a>
+            </div>
+        </form>
+    </main>
+
+    <footer>
+        <p>&copy; 2025 Club Náutico - Gestión de Embarcaciones</p>
+    </footer>
+</body>
+</html>

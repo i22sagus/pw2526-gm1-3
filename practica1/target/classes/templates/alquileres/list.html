@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Alquileres de Embarcaciones - Club Náutico</title>
+    <link rel="stylesheet" th:href="@{/css/styles.css}">
+</head>
+<body>
+    <header>
+        <div class="container">
+            <div class="logo">⛵ Club Náutico</div>
+            <nav>
+                <a th:href="@{/}">Inicio</a>
+                <a th:href="@{/alquileres}">Alquileres</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="container">
+        <h1 class="mt-3 mb-3">Alquileres de Embarcaciones</h1>
+        
+        <div class="btn-group mb-3">
+            <a th:href="@{/alquileres/buscar-disponibles}" class="btn btn-primary">🔍 Buscar Disponibles</a>
+            <a th:href="@{/alquileres/nueva-reserva}" class="btn btn-primary">+ Nueva Reserva</a>
+            <a th:href="@{/}" class="btn btn-secondary">← Volver</a>
+        </div>
+
+        <div th:if="${alquileres != null && alquileres.size() > 0}">
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>DNI Socio</th>
+                        <th>Matrícula</th>
+                        <th>Fecha Inicio</th>
+                        <th>Fecha Fin</th>
+                        <th>Plazas</th>
+                        <th>Precio Total</th>
+                        <th>Estado</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="alq : ${alquileres}">
+                        <td th:text="${alq.id}">---</td>
+                        <td th:text="${alq.dniSocio}">---</td>
+                        <td th:text="${alq.matricula}">---</td>
+                        <td th:text="${alq.fechaInicio}">---</td>
+                        <td th:text="${alq.fechaFin}">---</td>
+                        <td th:text="${alq.numPlazas}">---</td>
+                        <td th:text="'€' + ${alq.precioTotal}">---</td>
+                        <td>
+                            <span th:if="${alq.estado == 'ACTIVO'}" style="background: #2ecc71; color: white; padding: 0.25rem 0.5rem; border-radius: 4px;">Activo</span>
+                            <span th:unless="${alq.estado == 'ACTIVO'}" style="background: #95a5a6; color: white; padding: 0.25rem 0.5rem; border-radius: 4px;" th:text="${alq.estado}">---</span>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div th:unless="${alquileres != null && alquileres.size() > 0}" class="alert alert-info mt-3">
+            No hay alquileres registrados aún.
+        </div>
+    </main>
+
+    <footer>
+        <p>&copy; 2025 Club Náutico - Gestión de Embarcaciones</p>
+    </footer>
+</body>
+</html>

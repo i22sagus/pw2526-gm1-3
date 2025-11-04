@@ -331,6 +331,175 @@ public class SociosController {
         return "socios/findSocioByDni";
     }
 
+    /**
+     * Mostrar formulario para editar un socio
+     */
+    @GetMapping("/socios/{dni}/editar")
+    public String mostrarFormularioEditar(@PathVariable String dni, Model model) {
+        Socio socio = repo.findSocioByDni(dni);
+        if (socio == null) {
+            model.addAttribute("error", "Socio no encontrado: " + dni);
+            return "error";
+        }
+        model.addAttribute("socio", socio);
+        return "socios/editar";
+    }
+
+    /**
+     * Guardar cambios de un socio
+     * No permite cambiar DNI ni cambiar el estado de titular
+     */
+    @PostMapping("/socios/{dni}/editar")
+    public String guardarEdicionSocio(
+            @PathVariable String dni,
+            @RequestParam String nombre,
+            @RequestParam String apellidos,
+            @RequestParam String direccion,
+            @RequestParam(defaultValue = "false") boolean tituloPatron,
+            Model model
+    ) {
+        try {
+            Socio socio = repo.findSocioByDni(dni);
+            if (socio == null) {
+                model.addAttribute("error", "Socio no encontrado: " + dni);
+                return "error";
+            }
+
+            socio.setNombre(nombre);
+            socio.setApellidos(apellidos);
+            socio.setDireccion(direccion);
+            socio.setTituloPatron(tituloPatron);
+            // DNI y esTitular NO se modifican
+
+            int rows = repo.updateSocio(socio);
+            if (rows > 0) {
+                return "redirect:/socios";
+            } else {
+                model.addAttribute("error", "No se pudo actualizar el socio.");
+                return "error";
+            }
+        } catch (Exception ex) {
+            model.addAttribute("error", "Error al editar socio: " + ex.getMessage());
+            return "error";
+        }
+    }
+
+    /**
+     * Mostrar página de confirmación para borrar un socio
+     */
+    @GetMapping("/socios/{dni}/borrar")
+    public String mostrarConfirmacionBorrado(@PathVariable String dni, Model model) {
+        Socio socio = repo.findSocioByDni(dni);
+        if (socio == null) {
+            model.addAttribute("error", "Socio no encontrado: " + dni);
+            return "error";
+        }
+        
+        Inscripcion inscripcion = repo.findInscripcionById(socio.getInscripcionId());
+        model.addAttribute("socio", socio);
+        model.addAttribute("inscripcion", inscripcion);
+        
+        // Si es inscripción familiar y el socio es titular, cargar otros socios para seleccionar nuevo titular
+        if (inscripcion != null && "familiar".equals(inscripcion.getTipo()) && socio.isEsTitular()) {
+            List<Socio> otrosSocios = repo.findSociosByInscripcion(socio.getInscripcionId())
+                .stream()
+                .filter(s -> !s.getDni().equals(dni)) // Excluir al socio que se va a borrar
+                .toList();
+            model.addAttribute("otrosSocios", otrosSocios);
+        }
+        
+        return "socios/confirmar-borrado";
+    }
+
+    /**
+     * Borrar un socio (después de confirmación)
+     */
+    @PostMapping("/socios/{dni}/borrar")
+    public String borrarSocio(
+            @PathVariable String dni,
+            @RequestParam(required = false) String nuevoTitularDni,
+            Model model
+    ) {
+        try {
+            Socio socio = repo.findSocioByDni(dni);
+            if (socio == null) {
+                model.addAttribute("error", "Socio no encontrado: " + dni);
+                return "error";
+            }
+
+            Inscripcion inscripcion = repo.findInscripcionById(socio.getInscripcionId());
+            
+            // Caso 1: Inscripción INDIVIDUAL - borrar directamente
+            if (inscripcion == null || "individual".equals(inscripcion.getTipo())) {
+                int rows = repo.deleteSocio(dni);
+                if (rows > 0) {
+                    return "redirect:/socios";
+                } else {
+                    model.addAttribute("error", "No se pudo borrar el socio.");
+                    return "error";
+                }
+            }
+            
+            // Caso 2: Inscripción FAMILIAR
+            if ("familiar".equals(inscripcion.getTipo())) {
+                // Si el socio a borrar es titular
+                if (socio.isEsTitular()) {
+                    // Validar que se proporcionó un nuevo titular
+                    if (nuevoTitularDni == null || nuevoTitularDni.isBlank()) {
+                        model.addAttribute("error", "Para inscripciones familiares, debe seleccionar un nuevo titular.");
+                        model.addAttribute("socio", socio);
+                        model.addAttribute("inscripcion", inscripcion);
+                        List<Socio> otrosSocios = repo.findSociosByInscripcion(socio.getInscripcionId())
+                            .stream()
+                            .filter(s -> !s.getDni().equals(dni))
+                            .toList();
+                        model.addAttribute("otrosSocios", otrosSocios);
+                        return "socios/confirmar-borrado";
+                    }
+                    
+                    // Validar que el nuevo titular existe y es mayor de edad
+                    Socio nuevoTitular = repo.findSocioByDni(nuevoTitularDni);
+                    if (nuevoTitular == null) {
+                        model.addAttribute("error", "El nuevo titular seleccionado no existe.");
+                        return "error";
+                    }
+                    
+                    // Validar mayoría de edad
+                    LocalDate hace18Anos = LocalDate.now().minusYears(18);
+                    if (nuevoTitular.getFechaNacimiento().isAfter(hace18Anos)) {
+                        model.addAttribute("error", "El nuevo titular debe ser mayor de 18 años.");
+                        model.addAttribute("socio", socio);
+                        model.addAttribute("inscripcion", inscripcion);
+                        List<Socio> otrosSocios = repo.findSociosByInscripcion(socio.getInscripcionId())
+                            .stream()
+                            .filter(s -> !s.getDni().equals(dni))
+                            .toList();
+                        model.addAttribute("otrosSocios", otrosSocios);
+                        return "socios/confirmar-borrado";
+                    }
+                    
+                    // Asignar nuevo titular
+                    nuevoTitular.setEsTitular(true);
+                    repo.updateSocio(nuevoTitular);
+                }
+                
+                // Finalmente, borrar al socio
+                int rows = repo.deleteSocio(dni);
+                if (rows > 0) {
+                    return "redirect:/socios";
+                } else {
+                    model.addAttribute("error", "No se pudo borrar el socio.");
+                    return "error";
+                }
+            }
+            
+            return "redirect:/socios";
+        } catch (Exception ex) {
+            model.addAttribute("error", "Error al borrar socio: " + ex.getMessage());
+            return "error";
+        }
+    }
+
     // -----------------------
     // ENDPOINTS JSON (API REST)
     // -----------------------

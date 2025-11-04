@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Buscar Embarcaciones Disponibles - Club Náutico</title>
+    <link rel="stylesheet" th:href="@{/css/styles.css}">
+</head>
+<body>
+    <header>
+        <div class="container">
+            <div class="logo">⛵ Club Náutico</div>
+            <nav>
+                <a th:href="@{/}">Inicio</a>
+                <a th:href="@{/alquileres}">Alquileres</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="container">
+        <h1 class="mt-3 mb-3">Buscar Embarcaciones Disponibles</h1>
+        <p class="text-light" style="color: #7f8c8d;">Busque embarcaciones disponibles en el rango de fechas seleccionado</p>
+
+        <form th:action="@{/api/alquileres/buscar-por-fecha}" method="get" class="mt-3">
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="desde">Fecha de Inicio *</label>
+                    <input type="date" id="desde" name="desde" required/>
+                </div>
+                <div class="form-group">
+                    <label for="hasta">Fecha de Fin *</label>
+                    <input type="date" id="hasta" name="hasta" required/>
+                </div>
+            </div>
+
+            <div class="btn-group">
+                <button type="submit" class="btn btn-primary">🔍 Buscar Disponibles</button>
+                <a th:href="@{/alquileres}" class="btn btn-secondary">← Cancelar</a>
+            </div>
+        </form>
+
+        <div th:if="${disponibles != null && disponibles.size() > 0}" class="mt-3">
+            <h2 style="color: #003d6b; margin-bottom: 1rem;">Embarcaciones Disponibles</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Matrícula</th>
+                        <th>Nombre</th>
+                        <th>Tipo</th>
+                        <th>Plazas</th>
+                        <th>Dimensiones</th>
+                        <th>Patrón</th>
+                        <th>Precio/Día (€20)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="emb : ${disponibles}">
+                        <td th:text="${emb.matricula}">---</td>
+                        <td th:text="${emb.nombre}">---</td>
+                        <td th:text="${emb.tipo}">---</td>
+                        <td th:text="${emb.numPlazas}">---</td>
+                        <td th:text="${emb.dimensiones}">---</td>
+                        <td>
+                            <span th:if="${emb.patronAsignado}" th:text="${emb.patronAsignado}" style="background: #2ecc71; color: white; padding: 0.25rem 0.5rem; border-radius: 4px;"></span>
+                            <span th:unless="${emb.patronAsignado}" style="background: #95a5a6; color: white; padding: 0.25rem 0.5rem; border-radius: 4px;">Sin asignar</span>
+                        </td>
+                        <td>€<span th:text="${emb.numPlazas * 20}">---</span>/día</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div th:if="${disponibles != null && disponibles.size() == 0}" class="alert alert-warning mt-3">
+            No hay embarcaciones disponibles en las fechas seleccionadas.
+        </div>
+    </main>
+
+    <footer>
+        <p>&copy; 2025 Club Náutico - Gestión de Embarcaciones</p>
+    </footer>
+</body>
+</html>

@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Club Náutico - Sistema de Gestión</title>
+    <link rel="stylesheet" th:href="@{/css/styles.css}">
+</head>
+<body>
+    <!-- Added professional header with navigation -->
+    <header>
+        <div class="container">
+            <div class="logo">⛵ Club Náutico</div>
+            <nav>
+                <a th:href="@{/}">Inicio</a>
+                <a th:href="@{/socios}">Socios</a>
+                <a th:href="@{/embarcaciones}">Embarcaciones</a>
+                <a th:href="@{/alquileres}">Alquileres</a>
+                <a th:href="@{/actividades}">Actividades</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="container">
+        <!-- Added hero section -->
+        <div class="hero mt-3">
+            <h1>Bienvenido al Club Náutico</h1>
+            <p>Sistema de gestión integral para socios, embarcaciones y actividades</p>
+        </div>
+
+        <!-- Dashboard with statistics -->
+        <div class="details-grid mb-3">
+            <div class="detail-item">
+                <span class="detail-label">Total de Socios</span>
+                <span class="detail-value" style="font-size: 1.8rem; color: #0066cc;" th:text="${numSocios}">0</span>
+            </div>
+            <div class="detail-item">
+                <span class="detail-label">Total de Inscripciones</span>
+                <span class="detail-value" style="font-size: 1.8rem; color: #ff6b35;" th:text="${numInscripciones}">0</span>
+            </div>
+        </div>
+
+        <!-- Added main navigation cards -->
+        <h2 style="color: #003d6b; margin: 2rem 0 1rem 0;">Gestión Principal</h2>
+        <div class="cards-grid">
+            <a th:href="@{/socios}" class="card" style="text-decoration: none; color: inherit;">
+                <h3>👥 Gestión de Socios</h3>
+                <p>Inscribir nuevos socios, gestionar perfiles y actualizar información personal.</p>
+                <span class="btn btn-primary">Ir a Socios →</span>
+            </a>
+
+            <a th:href="@{/inscripciones}" class="card" style="text-decoration: none; color: inherit;">
+                <h3>📋 Inscripciones</h3>
+                <p>Visualizar listado de inscripciones activas y gestionar cuotas.</p>
+                <span class="btn btn-primary">Ver Inscripciones →</span>
+            </a>
+
+            <a th:href="@{/embarcaciones}" class="card" style="text-decoration: none; color: inherit;">
+                <h3>⛵ Flota de Embarcaciones</h3>
+                <p>Registrar embarcaciones, asignar patrones y consultar disponibilidad.</p>
+                <span class="btn btn-primary">Gestionar Flota →</span>
+            </a>
+
+            <a th:href="@{/alquileres}" class="card" style="text-decoration: none; color: inherit;">
+                <h3>🚤 Alquileres de Embarcaciones</h3>
+                <p>Buscar embarcaciones disponibles y realizar reservas de alquiler.</p>
+                <span class="btn btn-primary">Ver Alquileres →</span>
+            </a>
+
+            <a th:href="@{/actividades}" class="card" style="text-decoration: none; color: inherit;">
+                <h3>🎯 Actividades</h3>
+                <p>Organizar eventos y reservar embarcaciones con patrón incluido.</p>
+                <span class="btn btn-primary">Gestionar Actividades →</span>
+            </a>
+
+            <a th:href="@{/socios/buscar}" class="card" style="text-decoration: none; color: inherit;">
+                <h3>🔍 Buscar Socio</h3>
+                <p>Buscar información de un socio específico por su DNI.</p>
+                <span class="btn btn-primary">Buscar →</span>
+            </a>
+        </div>
+    </main>
+
+    <footer>
+        <p>&copy; 2025 Club Náutico - Gestión de Embarcaciones</p>
+    </footer>
+</body>
+</html>
