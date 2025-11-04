@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Listado de Inscripciones - Club Náutico</title>
+    <link rel="stylesheet" th:href="@{/css/styles.css}">
+</head>
+<body>
+    <header>
+        <div class="container">
+            <div class="logo">⛵ Club Náutico</div>
+            <nav>
+                <a th:href="@{/}">Inicio</a>
+                <a th:href="@{/socios}">Socios</a>
+                <a th:href="@{/inscripciones}">Inscripciones</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="container">
+        <h1 class="mt-3 mb-3">Listado de Inscripciones</h1>
+        
+        <div class="btn-group mb-3">
+            <a th:href="@{/inscripciones/nueva}" class="btn btn-primary">+ Nueva Inscripción</a>
+            <a th:href="@{/}" class="btn btn-secondary">← Volver</a>
+        </div>
+
+        <div th:if="${inscripciones != null && inscripciones.size() > 0}">
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>DNI Titular</th>
+                        <th>Tipo</th>
+                        <th>Cuota Anual</th>
+                        <th>Número Familiares</th>
+                        <th>Fecha Creación</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="inscripcion : ${inscripciones}">
+                        <td th:text="${inscripcion.id}">---</td>
+                        <td th:text="${inscripcion.dniTitular}">---</td>
+                        <td th:text="${inscripcion.tipo}">---</td>
+                        <td th:text="'€' + ${inscripcion.cuota}">---</td>
+                        <td th:text="${inscripcion.numFamiliares}">0</td>
+                        <td th:text="${inscripcion.fechaCreacion}">---</td>
+                        <td>
+                            <a th:href="@{/inscripciones/} + ${inscripcion.id}" class="btn btn-primary" style="font-size: 0.9rem; padding: 0.5rem 1rem;">Ver</a>
+                            <a th:href="@{/inscripciones/} + ${inscripcion.id} + '/ampliar'" class="btn btn-secondary" style="font-size: 0.9rem; padding: 0.5rem 1rem;">Ampliar</a>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div th:unless="${inscripciones != null && inscripciones.size() > 0}" class="alert alert-info mt-3">
+            No hay inscripciones registradas aún.
+        </div>
+    </main>
+
+    <footer>
+        <p>&copy; 2025 Club Náutico - Gestión de Embarcaciones</p>
+    </footer>
+</body>
+</html>

@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Filtrar Embarcaciones por Tipo - Club Náutico</title>
+    <link rel="stylesheet" th:href="@{/css/styles.css}">
+</head>
+<body>
+    <header>
+        <div class="container">
+            <div class="logo">⛵ Club Náutico</div>
+            <nav>
+                <a th:href="@{/}">Inicio</a>
+                <a th:href="@{/embarcaciones}">Embarcaciones</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="container">
+        <h1 class="mt-3 mb-3">Filtrar Embarcaciones por Tipo</h1>
+
+        <form th:action="@{/embarcaciones/filtrar-tipo}" method="get" class="mt-3">
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="tipo">Tipo de Embarcación *</label>
+                    <select id="tipo" name="tipo" required>
+                        <option value="">--- Seleccionar ---</option>
+                        <option value="VELERO">Velero</option>
+                        <option value="YATE">Yate</option>
+                        <option value="MOTONAVE">Motonave</option>
+                        <option value="CATAMARANI">Catamarán</option>
+                        <option value="LANCHA">Lancha</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="btn-group">
+                <button type="submit" class="btn btn-primary">🔍 Filtrar</button>
+                <a th:href="@{/embarcaciones}" class="btn btn-secondary">← Volver</a>
+            </div>
+        </form>
+
+        <div th:if="${resultados != null && resultados.size() > 0}" class="mt-3">
+            <h2 style="color: #003d6b; margin-bottom: 1rem;">Resultados</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Matrícula</th>
+                        <th>Nombre</th>
+                        <th>Tipo</th>
+                        <th>Plazas</th>
+                        <th>Dimensiones</th>
+                        <th>Patrón</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="emb : ${resultados}">
+                        <td th:text="${emb.matricula}">---</td>
+                        <td th:text="${emb.nombre}">---</td>
+                        <td th:text="${emb.tipo}">---</td>
+                        <td th:text="${emb.numPlazas}">---</td>
+                        <td th:text="${emb.dimensiones}">---</td>
+                        <td>
+                            <span th:if="${emb.patronAsignado}" th:text="${emb.patronAsignado}" style="background: #2ecc71; color: white; padding: 0.25rem 0.5rem; border-radius: 4px;"></span>
+                            <span th:unless="${emb.patronAsignado}" style="background: #95a5a6; color: white; padding: 0.25rem 0.5rem; border-radius: 4px;">Sin asignar</span>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div th:if="${resultados != null && resultados.size() == 0}" class="alert alert-info mt-3">
+            No se encontraron embarcaciones del tipo seleccionado.
+        </div>
+    </main>
+
+    <footer>
+        <p>&copy; 2025 Club Náutico - Gestión de Embarcaciones</p>
+    </footer>
+</body>
+</html>

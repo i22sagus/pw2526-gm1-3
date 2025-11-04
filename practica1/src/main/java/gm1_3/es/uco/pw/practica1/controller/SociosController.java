@@ -18,6 +18,10 @@ import gm1_3.es.uco.pw.practica1.model.domain.Inscripcion;
 import gm1_3.es.uco.pw.practica1.model.domain.Socio;
 import gm1_3.es.uco.pw.practica1.model.repository.SocioInscripcionRepository;
 
+/**
+ * Controlador para la gestión de socios e inscripciones del club náutico.
+ * Maneja vistas HTML y endpoints API para operaciones CRUD de socios.
+ */
 @Controller
 public class SociosController {
 
@@ -28,42 +32,67 @@ public class SociosController {
     }
 
     // -----------------------
-    // VISTAS (HTML / Thymeleaf)
+    // VISTAS HTML (Thymeleaf)
     // -----------------------
 
+    /**
+     * Listar todos los socios del club.
+     * @param model Modelo para pasar datos a la vista
+     * @return Vista con listado de socios
+     */
     @GetMapping("/socios")
     public String listarSocios(Model model) {
         List<Socio> socios = repo.findAllSocios();
         model.addAttribute("socios", socios);
-        return "socios/list"; // plantilla: templates/socios/list.html
+        return "socios/list";
     }
 
+    /**
+     * Listar todas las inscripciones.
+     * @param model Modelo para pasar datos a la vista
+     * @return Vista con listado de inscripciones
+     */
     @GetMapping("/inscripciones")
     public String listarInscripciones(Model model) {
         List<Inscripcion> inscripciones = repo.findAllInscripciones();
         model.addAttribute("inscripciones", inscripciones);
-        return "inscripciones/list"; // plantilla: templates/inscripciones/list.html
+        return "inscripciones/list";
     }
 
     /**
-     * inscribirSocio()
-     * Recibe datos de formulario, valida mínimamente y añade socio.
-     * Si la inscripcion indicada no existe devuelve error de vista.
+     * Mostrar formulario para inscribir un nuevo socio.
+     * @return Vista del formulario de inscripción
+     */
+    @GetMapping("/socios/inscribir")
+    public String mostrarFormularioInscripcion() {
+        return "socios/inscribir";
+    }
+
+    /**
+     * Procesar inscripción de nuevo socio.
+     * Mejorado con validaciones de existencia de DNI
      */
     @PostMapping("/socios/inscribir")
     public String inscribirSocio(
             @RequestParam String dni,
             @RequestParam String nombre,
             @RequestParam String apellidos,
-            @RequestParam String fechaNacimiento, // formato ISO: yyyy-MM-dd
+            @RequestParam String fechaNacimiento,
             @RequestParam String direccion,
-            @RequestParam(defaultValue = "true") boolean esTitular,
             @RequestParam(defaultValue = "false") boolean tituloPatron,
+            @RequestParam(defaultValue = "true") boolean esTitular,
             @RequestParam int inscripcionId,
             Model model
     ) {
         try {
-            // validar existencia de inscripcion
+            // Validar que el socio no exista ya
+            Socio existente = repo.findSocioByDni(dni);
+            if (existente != null) {
+                model.addAttribute("error", "Ya existe un socio registrado con el DNI: " + dni);
+                return "error";
+            }
+
+            // Validar existencia de inscripción
             Inscripcion ins = repo.findInscripcionById(inscripcionId);
             if (ins == null) {
                 model.addAttribute("error", "Inscripción con id " + inscripcionId + " no encontrada.");
@@ -72,6 +101,13 @@ public class SociosController {
 
             LocalDate fn = LocalDate.parse(fechaNacimiento);
             LocalDate fechaAlta = LocalDate.now();
+
+            // Validar mayoría de edad (18 años)
+            LocalDate hace18Anos = LocalDate.now().minusYears(18);
+            if (fn.isAfter(hace18Anos)) {
+                model.addAttribute("error", "El socio debe ser mayor de 18 años.");
+                return "error";
+            }
 
             Socio socio = new Socio(dni, nombre, apellidos, fn, direccion, fechaAlta, tituloPatron, esTitular, inscripcionId);
             int rows = repo.addSocio(socio);
@@ -91,9 +127,17 @@ public class SociosController {
     }
 
     /**
-     * ampliarInscripcion()
-     * Añade un nuevo socio a una inscripción existente (ej. añadir hijo/adulto a inscripción familiar).
-     * Route: POST /inscripciones/{id}/ampliar
+     * Mostrar vista de ampliación de inscripción.
+     */
+    @GetMapping("/inscripciones/{id}/ampliar")
+    public String mostrarAmpliarInscripcion(@PathVariable int id, Model model) {
+        model.addAttribute("inscripcionId", id);
+        return "inscripciones/ampliar";
+    }
+
+    /**
+     * Ampliar inscripción individual a familiar.
+     * Agregado para incluir nuevo miembro a inscripción
      */
     @PostMapping("/inscripciones/{id}/ampliar")
     public String ampliarInscripcion(
@@ -108,6 +152,13 @@ public class SociosController {
             Model model
     ) {
         try {
+            // Validar que el socio no exista ya
+            Socio existente = repo.findSocioByDni(dni);
+            if (existente != null) {
+                model.addAttribute("error", "Ya existe un socio registrado con el DNI: " + dni);
+                return "error";
+            }
+
             Inscripcion ins = repo.findInscripcionById(inscripcionId);
             if (ins == null) {
                 model.addAttribute("error", "Inscripción no encontrada: " + inscripcionId);
@@ -117,7 +168,6 @@ public class SociosController {
             Socio nuevo = new Socio(dni, nombre, apellidos, fn, direccion, LocalDate.now(), tituloPatron, esTitular, inscripcionId);
             int rows = repo.addSocio(nuevo);
             if (rows > 0) {
-                // aquí podrías actualizar la cuota/estado de la inscripcion si tu lógica lo exige
                 return "redirect:/inscripciones";
             } else {
                 model.addAttribute("error", "No se pudo añadir el nuevo miembro a la inscripción.");
@@ -133,14 +183,29 @@ public class SociosController {
     }
 
     /**
-     * incorporarTituloPatron()
-     * Actualiza el campo tituloPatron del socio.
-     * Route: POST /socios/{dni}/titulo
+     * Mostrar vista para actualizar título de patrón.
+     */
+    @GetMapping("/socios/{dni}/titulo")
+    public String mostrarTituloPatron(@PathVariable String dni, Model model) {
+        Socio s = repo.findSocioByDni(dni);
+        if (s == null) {
+            model.addAttribute("error", "Socio no encontrado: " + dni);
+            return "error";
+        }
+        model.addAttribute("socio", s);
+        return "socios/titulo-patron";
+    }
+
+    /**
+     * Incorporar o actualizar título de patrón de embarcación.
+     * Actualiza el campo tituloPatron del socio
      */
     @PostMapping("/socios/{dni}/titulo")
-    public String incorporarTituloPatron(@PathVariable String dni,
-                                         @RequestParam(defaultValue = "true") boolean tieneTitulo,
-                                         Model model) {
+    public String incorporarTituloPatron(
+            @PathVariable String dni,
+            @RequestParam(defaultValue = "false") boolean tieneTitulo,
+            Model model
+    ) {
         try {
             Socio s = repo.findSocioByDni(dni);
             if (s == null) {
@@ -161,34 +226,12 @@ public class SociosController {
         }
     }
 
-    // -----------------------
-    // ENDPOINTS JSON (API simple)
-    // -----------------------
-
-    @GetMapping(value = "/api/socios", produces = MediaType.APPLICATION_JSON_VALUE)
-    @ResponseBody
-    public List<Socio> apiListarSocios() {
-        return repo.findAllSocios();
-    }
-
-    @GetMapping(value = "/api/inscripciones", produces = MediaType.APPLICATION_JSON_VALUE)
-    @ResponseBody
-    public List<Inscripcion> apiListarInscripciones() {
-        return repo.findAllInscripciones();
-    }
-
-    // Ejemplo: buscar socio por dni vía API
-    @GetMapping(value = "/api/socios/{dni}", produces = MediaType.APPLICATION_JSON_VALUE)
-    public ResponseEntity<?> apiGetSocio(@PathVariable String dni) {
-        Socio s = repo.findSocioByDni(dni);
-        if (s == null) return ResponseEntity.notFound().build();
-        return ResponseEntity.ok(s);
-    }
-    
-    // -----------------------
-    // Buscar socio por DNI (vista HTML)
-    // -----------------------
-
+    /**
+     * Buscar socio por DNI y mostrar sus datos.
+     * @param dni DNI del socio a buscar
+     * @param model Modelo para pasar datos a la vista
+     * @return Vista con información del socio
+     */
     @GetMapping("/socios/buscar")
     public String buscarSocio(@RequestParam(required = false) String dni, Model model) {
         if (dni != null && !dni.isBlank()) {
@@ -207,4 +250,26 @@ public class SociosController {
         return "socios/findSocioByDni";
     }
 
+    // -----------------------
+    // ENDPOINTS JSON (API REST)
+    // -----------------------
+
+    @GetMapping(value = "/api/socios", produces = MediaType.APPLICATION_JSON_VALUE)
+    @ResponseBody
+    public List<Socio> apiListarSocios() {
+        return repo.findAllSocios();
+    }
+
+    @GetMapping(value = "/api/inscripciones", produces = MediaType.APPLICATION_JSON_VALUE)
+    @ResponseBody
+    public List<Inscripcion> apiListarInscripciones() {
+        return repo.findAllInscripciones();
+    }
+
+    @GetMapping(value = "/api/socios/{dni}", produces = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<?> apiGetSocio(@PathVariable String dni) {
+        Socio s = repo.findSocioByDni(dni);
+        if (s == null) return ResponseEntity.notFound().build();
+        return ResponseEntity.ok(s);
+    }
 }
