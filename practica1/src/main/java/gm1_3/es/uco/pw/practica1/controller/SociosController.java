@@ -48,32 +48,107 @@ public class SociosController {
     }
 
     /**
-     * Listar todas las inscripciones.
-     * @param model Modelo para pasar datos a la vista
-     * @return Vista con listado de inscripciones
-     */
-    @GetMapping("/inscripciones")
-    public String listarInscripciones(Model model) {
-        List<Inscripcion> inscripciones = repo.findAllInscripciones();
-        model.addAttribute("inscripciones", inscripciones);
-        return "inscripciones/list";
-    }
-
-    /**
-     * Mostrar formulario para inscribir un nuevo socio.
-     * @return Vista del formulario de inscripción
+     * Paso 0: Mostrar opciones para seleccionar tipo de inscripción (nueva o existente)
      */
     @GetMapping("/socios/inscribir")
-    public String mostrarFormularioInscripcion() {
-        return "socios/inscribir";
+    public String mostrarSeleccionTipoInscripcion() {
+        return "socios/seleccionar-tipo-inscripcion";
     }
 
     /**
-     * Procesar inscripción de nuevo socio.
-     * Mejorado con validaciones de existencia de DNI
+     * Paso 1a: Mostrar formulario para crear nueva inscripción
      */
-    @PostMapping("/socios/inscribir")
-    public String inscribirSocio(
+    @GetMapping("/socios/inscribir/nueva-inscripcion")
+    public String mostrarFormularioNuevaInscripcion() {
+        return "socios/nueva-inscripcion-form";
+    }
+
+    /**
+     * Paso 1a: Procesar creación de nueva inscripción y redirigir a formulario de socio
+     */
+    @PostMapping("/socios/inscribir/nueva-inscripcion")
+    public String crearInscripcionYMostrarFormularioSocio(
+            @RequestParam String tipo,
+            @RequestParam Float cuota,
+            Model model
+    ) {
+        try {
+            // Validar tipo de inscripción
+            if (!tipo.equals("individual") && !tipo.equals("familiar")) {
+                model.addAttribute("error", "Tipo de inscripción inválido.");
+                return "error";
+            }
+
+            // Generar ID automático
+            List<Inscripcion> inscripciones = repo.findAllInscripciones();
+            int nuevoId = 1;
+            if (!inscripciones.isEmpty()) {
+                nuevoId = inscripciones.stream()
+                    .mapToInt(Inscripcion::getInscripcionId)
+                    .max()
+                    .orElse(0) + 1;
+            }
+
+            LocalDate fechaCreacion = LocalDate.now();
+            Inscripcion nuevaInscripcion = new Inscripcion(nuevoId, tipo, cuota, fechaCreacion);
+            
+            int rows = repo.addInscripcion(nuevaInscripcion);
+            if (rows > 0) {
+                // Redirigir al formulario de datos del socio con el ID de la inscripción creada
+                return "redirect:/socios/inscribir/con-inscripcion?inscripcionId=" + nuevoId;
+            } else {
+                model.addAttribute("error", "No se pudo crear la inscripción.");
+                return "error";
+            }
+        } catch (Exception ex) {
+            model.addAttribute("error", "Error al crear inscripción: " + ex.getMessage());
+            return "error";
+        }
+    }
+
+    /**
+     * Paso 1b: Mostrar lista de inscripciones existentes para seleccionar
+     */
+    @GetMapping("/socios/inscribir/seleccionar-inscripcion")
+    public String mostrarSeleccionInscripcionExistente(Model model) {
+        List<Inscripcion> inscripciones = repo.findAllInscripciones();
+        model.addAttribute("inscripciones", inscripciones);
+        model.addAttribute("repo", repo);
+        return "socios/seleccionar-inscripcion-existente";
+    }
+
+    /**
+     * Paso 2: Mostrar formulario de datos del socio (después de seleccionar/crear inscripción)
+     */
+    @GetMapping("/socios/inscribir/con-inscripcion")
+    public String mostrarFormularioDatosSocio(
+            @RequestParam Integer inscripcionId,
+            Model model
+    ) {
+        // Validar que la inscripción existe
+        Inscripcion inscripcion = repo.findInscripcionById(inscripcionId);
+        if (inscripcion == null) {
+            model.addAttribute("error", "Inscripción no encontrada: " + inscripcionId);
+            return "error";
+        }
+        
+        if ("individual".equals(inscripcion.getTipo())) {
+            int numSocios = repo.countSociosByInscripcion(inscripcionId);
+            if (numSocios >= 1) {
+                model.addAttribute("error", "Las inscripciones individuales no pueden tener más de 1 socio. Por favor, convierta la inscripción a familiar primero.");
+                return "error";
+            }
+        }
+        
+        model.addAttribute("inscripcionId", inscripcionId);
+        return "socios/datos-socio-form";
+    }
+
+    /**
+     * Paso 3: Guardar el socio con la inscripción asociada
+     */
+    @PostMapping("/socios/inscribir/guardar")
+    public String guardarSocio(
             @RequestParam String dni,
             @RequestParam String nombre,
             @RequestParam String apellidos,
@@ -81,7 +156,7 @@ public class SociosController {
             @RequestParam String direccion,
             @RequestParam(defaultValue = "false") boolean tituloPatron,
             @RequestParam(defaultValue = "true") boolean esTitular,
-            @RequestParam int inscripcionId,
+            @RequestParam Integer inscripcionId,
             Model model
     ) {
         try {
@@ -92,10 +167,10 @@ public class SociosController {
                 return "error";
             }
 
-            // Validar existencia de inscripción
-            Inscripcion ins = repo.findInscripcionById(inscripcionId);
-            if (ins == null) {
-                model.addAttribute("error", "Inscripción con id " + inscripcionId + " no encontrada.");
+            // Validar que la inscripción existe
+            Inscripcion inscripcion = repo.findInscripcionById(inscripcionId);
+            if (inscripcion == null) {
+                model.addAttribute("error", "Inscripción no encontrada: " + inscripcionId);
                 return "error";
             }
 
@@ -271,5 +346,38 @@ public class SociosController {
         Socio s = repo.findSocioByDni(dni);
         if (s == null) return ResponseEntity.notFound().build();
         return ResponseEntity.ok(s);
+    }
+
+    /**
+     * Convertir inscripción individual a familiar
+     */
+    @PostMapping("/inscripciones/{id}/convertir-familiar")
+    public String convertirAFamiliar(@PathVariable int id, Model model) {
+        try {
+            Inscripcion inscripcion = repo.findInscripcionById(id);
+            if (inscripcion == null) {
+                model.addAttribute("error", "Inscripción no encontrada: " + id);
+                return "error";
+            }
+            
+            if (!"individual".equals(inscripcion.getTipo())) {
+                model.addAttribute("error", "La inscripción ya es de tipo familiar.");
+                return "error";
+            }
+            
+            // Cambiar tipo a familiar
+            inscripcion.setTipo("familiar");
+            int rows = repo.updateInscripcion(inscripcion);
+            
+            if (rows > 0) {
+                return "redirect:/socios/inscribir/seleccionar-inscripcion";
+            } else {
+                model.addAttribute("error", "No se pudo actualizar la inscripción.");
+                return "error";
+            }
+        } catch (Exception ex) {
+            model.addAttribute("error", "Error al convertir inscripción: " + ex.getMessage());
+            return "error";
+        }
     }
 }

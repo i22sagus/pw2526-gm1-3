@@ -71,15 +71,6 @@ public class SocioInscripcionRepository {
         return jdbcTemplate.query(sql, new SocioRowMapper());
     }
 
-    /*public Socio findSocioByDni(String dni) {
-        String sql = "SELECT * FROM `SOCIO` WHERE `dni` = ?";
-        try {
-            return jdbcTemplate.queryForObject(sql, new SocioRowMapper(), dni);
-        } catch (DataAccessException e) {
-            return null;
-        }
-    }*/
-
     public Socio findSocioByDni(String dni) {
         String sql = "SELECT * FROM SOCIO WHERE TRIM(LOWER(dni)) = LOWER(?)";
         try {
@@ -92,7 +83,6 @@ public class SocioInscripcionRepository {
             return null;
         }
     }
-
 
     public List<Socio> findSociosByInscripcion(int inscripcionId) {
         String sql = "SELECT * FROM `SOCIO` WHERE `inscripcion_id` = ?";
@@ -132,6 +122,12 @@ public class SocioInscripcionRepository {
     public int deleteSocio(String dni) {
         String sql = "DELETE FROM `SOCIO` WHERE `dni` = ?";
         return jdbcTemplate.update(sql, dni);
+    }
+
+    public int countSociosByInscripcion(int inscripcionId) {
+        String sql = "SELECT COUNT(*) FROM `SOCIO` WHERE `inscripcion_id` = ?";
+        Integer count = jdbcTemplate.queryForObject(sql, Integer.class, inscripcionId);
+        return count != null ? count : 0;
     }
 
     // -------------------------------

@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Seleccionar Inscripción - Club Náutico</title>
+    <link rel="stylesheet" th:href="@{/css/styles.css}">
+    <style>
+        .inscripcion-card {
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            padding: 1.5rem;
+            margin-bottom: 1rem;
+            background: white;
+            transition: all 0.3s ease;
+        }
+        .inscripcion-card.selectable {
+            cursor: pointer;
+        }
+        .inscripcion-card.selectable:hover {
+            border-color: #007bff;
+            box-shadow: 0 4px 8px rgba(0,123,255,0.15);
+        }
+        .inscripcion-card.selected {
+            border-color: #007bff;
+            background-color: #e7f3ff;
+        }
+        .inscripcion-card.bloqueada {
+            background-color: #f8f9fa;
+            border-color: #dee2e6;
+            opacity: 0.8;
+        }
+        .inscripcion-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.5rem;
+        }
+        .inscripcion-id {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #007bff;
+        }
+        .badges {
+            display: flex;
+            gap: 0.5rem;
+        }
+        .badge {
+            padding: 0.25rem 0.75rem;
+            border-radius: 4px;
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+        .badge-tipo {
+            background: #007bff;
+            color: white;
+        }
+        .badge-tipo.familiar {
+            background: #28a745;
+        }
+        .badge-warning {
+            background: #ffc107;
+            color: #000;
+        }
+        .inscripcion-details {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+        .detail-item {
+            display: flex;
+            flex-direction: column;
+        }
+        .detail-label {
+            font-size: 0.85rem;
+            color: #666;
+            margin-bottom: 0.25rem;
+        }
+        .detail-value {
+            font-weight: 500;
+            color: #333;
+        }
+        .card-actions {
+            margin-top: 1rem;
+            padding-top: 1rem;
+            border-top: 1px solid #dee2e6;
+            display: flex;
+            gap: 0.5rem;
+        }
+        .btn-small {
+            padding: 0.4rem 1rem;
+            font-size: 0.9rem;
+        }
+        .alert-info-box {
+            background: #d1ecf1;
+            border: 1px solid #bee5eb;
+            border-radius: 4px;
+            padding: 1rem;
+            margin-bottom: 1rem;
+            color: #0c5460;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="container">
+            <div class="logo">⛵ Club Náutico</div>
+            <nav>
+                <a th:href="@{/}">Inicio</a>
+                <a th:href="@{/socios}">Socios</a>
+                <a th:href="@{/inscripciones}">Inscripciones</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="container">
+        <h1 class="mt-3 mb-3">Paso 1: Seleccionar Inscripción Existente</h1>
+        
+        <div class="alert-info-box">
+            <strong>ℹ️ Información:</strong>
+            <ul style="margin: 0.5rem 0 0 1.5rem;">
+                <li><strong>Inscripciones Familiares:</strong> Pueden tener múltiples miembros. Haga clic para seleccionar.</li>
+                <li><strong>Inscripciones Individuales:</strong> Solo pueden tener 1 socio. Si ya tiene un miembro, debe convertirla a familiar primero.</li>
+            </ul>
+        </div>
+
+        <div th:if="${inscripciones != null && inscripciones.size() > 0}">
+            <form th:action="@{/socios/inscribir/con-inscripcion}" method="get" id="seleccionForm">
+                <input type="hidden" name="inscripcionId" id="inscripcionIdInput" required/>
+                
+                <div th:each="inscripcion : ${inscripciones}">
+                    <!-- Calculate number of socios for each inscription -->
+                    <div th:with="numSocios=${repo.countSociosByInscripcion(inscripcion.inscripcionId)},
+                                  esFamiliar=${inscripcion.tipo == 'familiar'},
+                                  esIndividualLlena=${inscripcion.tipo == 'individual' && numSocios >= 1},
+                                  puedeSeleccionar=${esFamiliar || (inscripcion.tipo == 'individual' && numSocios < 1)}">
+                        
+                        <div class="inscripcion-card" 
+                             th:classappend="${puedeSeleccionar ? 'selectable' : 'bloqueada'}"
+                             th:data-inscripcion-id="${inscripcion.inscripcionId}"
+                             th:data-selectable="${puedeSeleccionar}">
+                            
+                            <div class="inscripcion-header">
+                                <span class="inscripcion-id">Inscripción #<span th:text="${inscripcion.inscripcionId}">1</span></span>
+                                <div class="badges">
+                                    <span class="badge badge-tipo" 
+                                          th:classappend="${esFamiliar ? 'familiar' : ''}"
+                                          th:text="${inscripcion.tipo}">individual</span>
+                                    <span class="badge badge-warning" th:if="${esIndividualLlena}">⚠️ Completa</span>
+                                </div>
+                            </div>
+                            
+                            <div class="inscripcion-details">
+                                <div class="detail-item">
+                                    <span class="detail-label">Tipo</span>
+                                    <span class="detail-value" th:text="${inscripcion.tipo}">individual</span>
+                                </div>
+                                <div class="detail-item">
+                                    <span class="detail-label">Cuota Anual</span>
+                                    <span class="detail-value" th:text="'€' + ${inscripcion.cuota}">€300.00</span>
+                                </div>
+                                <div class="detail-item">
+                                    <span class="detail-label">Miembros Actuales</span>
+                                    <span class="detail-value" th:text="${numSocios}">0</span>
+                                </div>
+                                <div class="detail-item">
+                                    <span class="detail-label">Fecha Creación</span>
+                                    <span class="detail-value" th:text="${inscripcion.fechaCreacion}">2025-01-01</span>
+                                </div>
+                            </div>
+                            
+                            <!-- Show convert button for individual inscriptions -->
+                            <div class="card-actions" th:if="${esIndividualLlena}">
+                                <form th:action="@{/inscripciones/{id}/convertir-familiar(id=${inscripcion.inscripcionId})}" 
+                                      method="post" 
+                                      style="margin: 0;"
+                                      onclick="event.stopPropagation();">
+                                    <button type="submit" class="btn btn-primary btn-small">
+                                        🔄 Convertir a Familiar
+                                    </button>
+                                </form>
+                                <span style="color: #666; font-size: 0.9rem; align-self: center;">
+                                    Esta inscripción ya tiene 1 socio. Conviértala a familiar para agregar más miembros.
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="btn-group" style="margin-top: 2rem;">
+                    <button type="submit" class="btn btn-primary" id="submitBtn" disabled>Siguiente: Datos del Socio →</button>
+                    <a th:href="@{/socios/inscribir}" class="btn btn-secondary">← Volver</a>
+                </div>
+            </form>
+        </div>
+
+        <div th:unless="${inscripciones != null && inscripciones.size() > 0}" class="alert alert-info mt-3">
+            No hay inscripciones disponibles. Por favor, cree una nueva inscripción primero.
+            <div class="btn-group" style="margin-top: 1rem;">
+                <a th:href="@{/socios/inscribir/nueva-inscripcion}" class="btn btn-primary">Crear Nueva Inscripción</a>
+                <a th:href="@{/socios/inscribir}" class="btn btn-secondary">← Volver</a>
+            </div>
+        </div>
+    </main>
+
+    <footer>
+        <p>&copy; 2025 Club Náutico - Gestión de Embarcaciones</p>
+    </footer>
+
+    <script>
+        let inscripcionSeleccionada = null;
+
+        document.addEventListener('DOMContentLoaded', function() {
+            document.querySelectorAll('.inscripcion-card.selectable').forEach(card => {
+                card.addEventListener('click', function() {
+                    const id = this.getAttribute('data-inscripcion-id');
+                    const selectable = this.getAttribute('data-selectable') === 'true';
+                    
+                    if (selectable) {
+                        seleccionarInscripcion(id, this);
+                    }
+                });
+            });
+        });
+
+        function seleccionarInscripcion(id, cardElement) {
+            // Remover selección previa
+            document.querySelectorAll('.inscripcion-card.selectable').forEach(card => {
+                card.classList.remove('selected');
+            });
+            
+            // Seleccionar nueva inscripción
+            cardElement.classList.add('selected');
+            inscripcionSeleccionada = id;
+            
+            // Actualizar input hidden y habilitar botón
+            document.getElementById('inscripcionIdInput').value = id;
+            document.getElementById('submitBtn').disabled = false;
+        }
+    </script>
+</body>
+</html>
