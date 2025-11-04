@@ -127,68 +127,69 @@
         </div>
 
         <div th:if="${inscripciones != null && inscripciones.size() > 0}">
-            <form th:action="@{/socios/inscribir/con-inscripcion}" method="get" id="seleccionForm">
-                <input type="hidden" name="inscripcionId" id="inscripcionIdInput" required/>
-                
-                <div th:each="inscripcion : ${inscripciones}">
-                    <!-- Calculate number of socios for each inscription -->
-                    <div th:with="numSocios=${repo.countSociosByInscripcion(inscripcion.inscripcionId)},
-                                  esFamiliar=${inscripcion.tipo == 'familiar'},
-                                  esIndividualLlena=${inscripcion.tipo == 'individual' && numSocios >= 1},
-                                  puedeSeleccionar=${esFamiliar || (inscripcion.tipo == 'individual' && numSocios < 1)}">
+            <!-- Simplified form structure without nested forms -->
+            <div th:each="inscripcion : ${inscripciones}">
+                <!-- Calculate number of socios for each inscription -->
+                <div th:with="numSocios=${repo.countSociosByInscripcion(inscripcion.inscripcionId)},
+                              esFamiliar=${inscripcion.tipo == 'familiar'},
+                              esIndividualLlena=${inscripcion.tipo == 'individual' && numSocios >= 1},
+                              puedeSeleccionar=${esFamiliar || (inscripcion.tipo == 'individual' && numSocios < 1)}">
+                    
+                    <div class="inscripcion-card" 
+                         th:classappend="${puedeSeleccionar ? 'selectable' : 'bloqueada'}"
+                         th:data-inscripcion-id="${inscripcion.inscripcionId}"
+                         th:data-selectable="${puedeSeleccionar}">
                         
-                        <div class="inscripcion-card" 
-                             th:classappend="${puedeSeleccionar ? 'selectable' : 'bloqueada'}"
-                             th:data-inscripcion-id="${inscripcion.inscripcionId}"
-                             th:data-selectable="${puedeSeleccionar}">
-                            
-                            <div class="inscripcion-header">
-                                <span class="inscripcion-id">Inscripción #<span th:text="${inscripcion.inscripcionId}">1</span></span>
-                                <div class="badges">
-                                    <span class="badge badge-tipo" 
-                                          th:classappend="${esFamiliar ? 'familiar' : ''}"
-                                          th:text="${inscripcion.tipo}">individual</span>
-                                    <span class="badge badge-warning" th:if="${esIndividualLlena}">⚠️ Completa</span>
-                                </div>
+                        <div class="inscripcion-header">
+                            <span class="inscripcion-id">Inscripción #<span th:text="${inscripcion.inscripcionId}">1</span></span>
+                            <div class="badges">
+                                <span class="badge badge-tipo" 
+                                      th:classappend="${esFamiliar ? 'familiar' : ''}"
+                                      th:text="${inscripcion.tipo}">individual</span>
+                                <span class="badge badge-warning" th:if="${esIndividualLlena}">⚠️ Completa</span>
                             </div>
-                            
-                            <div class="inscripcion-details">
-                                <div class="detail-item">
-                                    <span class="detail-label">Tipo</span>
-                                    <span class="detail-value" th:text="${inscripcion.tipo}">individual</span>
-                                </div>
-                                <div class="detail-item">
-                                    <span class="detail-label">Cuota Anual</span>
-                                    <span class="detail-value" th:text="'€' + ${inscripcion.cuota}">€300.00</span>
-                                </div>
-                                <div class="detail-item">
-                                    <span class="detail-label">Miembros Actuales</span>
-                                    <span class="detail-value" th:text="${numSocios}">0</span>
-                                </div>
-                                <div class="detail-item">
-                                    <span class="detail-label">Fecha Creación</span>
-                                    <span class="detail-value" th:text="${inscripcion.fechaCreacion}">2025-01-01</span>
-                                </div>
+                        </div>
+                        
+                        <div class="inscripcion-details">
+                            <div class="detail-item">
+                                <span class="detail-label">Tipo</span>
+                                <span class="detail-value" th:text="${inscripcion.tipo}">individual</span>
                             </div>
-                            
-                            <!-- Show convert button for individual inscriptions -->
-                            <div class="card-actions" th:if="${esIndividualLlena}">
-                                <form th:action="@{/inscripciones/{id}/convertir-familiar(id=${inscripcion.inscripcionId})}" 
-                                      method="post" 
-                                      style="margin: 0;"
-                                      onclick="event.stopPropagation();">
-                                    <button type="submit" class="btn btn-primary btn-small">
-                                        🔄 Convertir a Familiar
-                                    </button>
-                                </form>
-                                <span style="color: #666; font-size: 0.9rem; align-self: center;">
-                                    Esta inscripción ya tiene 1 socio. Conviértala a familiar para agregar más miembros.
-                                </span>
+                            <div class="detail-item">
+                                <span class="detail-label">Cuota Anual</span>
+                                <span class="detail-value" th:text="'€' + ${inscripcion.cuota}">€300.00</span>
                             </div>
+                            <div class="detail-item">
+                                <span class="detail-label">Miembros Actuales</span>
+                                <span class="detail-value" th:text="${numSocios}">0</span>
+                            </div>
+                            <div class="detail-item">
+                                <span class="detail-label">Fecha Creación</span>
+                                <span class="detail-value" th:text="${inscripcion.fechaCreacion}">2025-01-01</span>
+                            </div>
+                        </div>
+                        
+                        <!-- Show convert button for individual inscriptions -->
+                        <div class="card-actions" th:if="${esIndividualLlena}">
+                            <form th:action="@{/inscripciones/{id}/convertir-familiar(id=${inscripcion.inscripcionId})}" 
+                                  method="post" 
+                                  style="margin: 0;">
+                                <button type="submit" class="btn btn-primary btn-small" onclick="event.stopPropagation();">
+                                    🔄 Convertir a Familiar
+                                </button>
+                            </form>
+                            <span style="color: #666; font-size: 0.9rem; align-self: center;">
+                                Esta inscripción ya tiene 1 socio. Conviértala a familiar para agregar más miembros.
+                            </span>
                         </div>
                     </div>
                 </div>
+            </div>
 
+            <!-- Form moved outside the loop to avoid nesting issues -->
+            <form th:action="@{/socios/inscribir/con-inscripcion}" method="get" id="seleccionForm">
+                <input type="hidden" name="inscripcionId" id="inscripcionIdInput" required/>
+                
                 <div class="btn-group" style="margin-top: 2rem;">
                     <button type="submit" class="btn btn-primary" id="submitBtn" disabled>Siguiente: Datos del Socio →</button>
                     <a th:href="@{/socios/inscribir}" class="btn btn-secondary">← Volver</a>
@@ -213,32 +214,47 @@
         let inscripcionSeleccionada = null;
 
         document.addEventListener('DOMContentLoaded', function() {
+            const form = document.getElementById('seleccionForm');
+            const submitBtn = document.getElementById('submitBtn');
+            const hiddenInput = document.getElementById('inscripcionIdInput');
+            
+            // Add click listeners to selectable cards
             document.querySelectorAll('.inscripcion-card.selectable').forEach(card => {
-                card.addEventListener('click', function() {
+                card.addEventListener('click', function(e) {
+                    // Don't select if clicking on a button inside the card
+                    if (e.target.tagName === 'BUTTON' || e.target.closest('button')) {
+                        return;
+                    }
+                    
                     const id = this.getAttribute('data-inscripcion-id');
                     const selectable = this.getAttribute('data-selectable') === 'true';
                     
                     if (selectable) {
-                        seleccionarInscripcion(id, this);
+                        // Remove previous selection
+                        document.querySelectorAll('.inscripcion-card.selectable').forEach(c => {
+                            c.classList.remove('selected');
+                        });
+                        
+                        // Select this card
+                        this.classList.add('selected');
+                        inscripcionSeleccionada = id;
+                        
+                        // Update hidden input and enable button
+                        hiddenInput.value = id;
+                        submitBtn.disabled = false;
                     }
                 });
             });
-        });
-
-        function seleccionarInscripcion(id, cardElement) {
-            // Remover selección previa
-            document.querySelectorAll('.inscripcion-card.selectable').forEach(card => {
-                card.classList.remove('selected');
+            
+            // Prevent form submission if no inscription selected
+            form.addEventListener('submit', function(e) {
+                if (!inscripcionSeleccionada || !hiddenInput.value) {
+                    e.preventDefault();
+                    alert('Por favor, seleccione una inscripción primero.');
+                    return false;
+                }
             });
-            
-            // Seleccionar nueva inscripción
-            cardElement.classList.add('selected');
-            inscripcionSeleccionada = id;
-            
-            // Actualizar input hidden y habilitar botón
-            document.getElementById('inscripcionIdInput').value = id;
-            document.getElementById('submitBtn').disabled = false;
-        }
+        });
     </script>
 </body>
 </html>
