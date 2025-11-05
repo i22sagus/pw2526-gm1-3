@@ -14,6 +14,11 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.bind.annotation.RestController;
 
+import gm1_3.es.uco.pw.practica1.model.domain.Alquiler;
+import gm1_3.es.uco.pw.practica1.model.domain.Embarcacion;
+import gm1_3.es.uco.pw.practica1.model.repository.EmbarcacionAlquilerReservaRepository;
+import gm1_3.es.uco.pw.practica1.model.repository.SocioInscripcionRepository;
+
 /**
  * Controlador para la gestión de alquileres de embarcaciones.
  * Maneja vistas HTML y endpoints API para operaciones de alquiler.
@@ -22,10 +27,13 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/alquileres")
 public class AlquileresController {
 
-    // TODO: inyectar repositorio de alquileres, embarcaciones y socios
-    // private final AlquilerRepository alquilerRepo;
-    // private final EmbarcacionRepository embarcacionRepo;
-    // private final SocioInscripcionRepository socioRepo;
+    private final EmbarcacionAlquilerReservaRepository alquilerRepo;
+    private final SocioInscripcionRepository socioRepo;
+
+    public AlquileresController(EmbarcacionAlquilerReservaRepository alquilerRepo, SocioInscripcionRepository socioRepo) {
+        this.alquilerRepo = alquilerRepo;
+        this.socioRepo = socioRepo;
+    }
 
     /**
      * Listar todos los alquileres futuros.
@@ -34,10 +42,8 @@ public class AlquileresController {
      */
     @GetMapping
     public String listarAlquileres(Model model) {
-        // TODO: obtener alquileres del repositorio
-        // List<Alquiler> alquileres = alquilerRepo.findFuturos();
-        // model.addAttribute("alquileres", alquileres);
-        model.addAttribute("alquileres", List.of()); // temporal
+        List<Alquiler> alquileres = alquilerRepo.findAllAlquileres();
+        model.addAttribute("alquileres", alquileres);
         return "alquileres/list";
     }
 
@@ -68,10 +74,23 @@ public class AlquileresController {
                 return "alquileres/buscar-disponibles";
             }
 
-            // TODO: obtener embarcaciones disponibles
-            // List<Embarcacion> disponibles = embarcacionRepo.findDisponibles(fechaInicio, fechaFin);
-            // model.addAttribute("disponibles", disponibles);
-            model.addAttribute("disponibles", List.of()); // temporal
+            List<Embarcacion> todasEmbarcaciones = alquilerRepo.findAllEmbarcaciones();
+            List<Alquiler> todosAlquileres = alquilerRepo.findAllAlquileres();
+            
+            // Filtrar embarcaciones que no tienen alquileres en el rango de fechas
+            List<Embarcacion> disponibles = todasEmbarcaciones.stream()
+                .filter(emb -> {
+                    // Verificar si la embarcación está alquilada en el rango de fechas
+                    boolean estaAlquilada = todosAlquileres.stream()
+                        .anyMatch(alq -> alq.getMatricula().equals(emb.getMatricula()) &&
+                            !(fechaFin.isBefore(alq.getFechaInicio()) || fechaInicio.isAfter(alq.getFechaFin())));
+                    return !estaAlquilada;
+                })
+                .toList();
+            
+            model.addAttribute("disponibles", disponibles);
+            model.addAttribute("desde", desde);
+            model.addAttribute("hasta", hasta);
         } catch (Exception e) {
             model.addAttribute("error", "Error al buscar embarcaciones: " + e.getMessage());
         }

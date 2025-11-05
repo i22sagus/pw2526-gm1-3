@@ -14,6 +14,11 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.bind.annotation.RestController;
 
+import gm1_3.es.uco.pw.practica1.model.domain.Embarcacion;
+import gm1_3.es.uco.pw.practica1.model.domain.Patron;
+import gm1_3.es.uco.pw.practica1.model.repository.EmbarcacionAlquilerReservaRepository;
+import gm1_3.es.uco.pw.practica1.model.repository.PatronRepository;
+
 /**
  * Controlador para la gestión de embarcaciones y patrones.
  * Maneja vistas HTML y endpoints API para operaciones CRUD de embarcaciones.
@@ -22,9 +27,13 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/embarcaciones")
 public class EmbarcacionesController {
 
-    // TODO: inyectar el repositorio de embarcaciones y patrones
-    // private final EmbarcacionRepository embarcRepo;
-    // private final PatronRepository patronRepo;
+    private final EmbarcacionAlquilerReservaRepository embarcRepo;
+    private final PatronRepository patronRepo;
+
+    public EmbarcacionesController(EmbarcacionAlquilerReservaRepository embarcRepo, PatronRepository patronRepo) {
+        this.embarcRepo = embarcRepo;
+        this.patronRepo = patronRepo;
+    }
 
     /**
      * Listar todas las embarcaciones registradas.
@@ -33,10 +42,8 @@ public class EmbarcacionesController {
      */
     @GetMapping
     public String listarEmbarcaciones(Model model) {
-        // TODO: obtener lista de embarcaciones del repositorio
-        // List<Embarcacion> embarcaciones = embarcRepo.findAll();
-        // model.addAttribute("embarcaciones", embarcaciones);
-        model.addAttribute("embarcaciones", List.of()); // temporal
+        List<Embarcacion> embarcaciones = embarcRepo.findAllEmbarcaciones();
+        model.addAttribute("embarcaciones", embarcaciones);
         return "embarcaciones/list";
     }
 
@@ -65,9 +72,9 @@ public class EmbarcacionesController {
     @GetMapping("/filtrar-tipo-resultados")
     public String filtrarPorTipo(@RequestParam String tipo, Model model) {
         try {
-            // TODO: implementar lógica de filtrado
-            // List<Embarcacion> resultados = embarcRepo.findByTipo(tipo);
-            List<?> resultados = List.of(); // temporal
+            List<Embarcacion> resultados = embarcRepo.findAllEmbarcaciones().stream()
+                .filter(e -> e.getTipo().equalsIgnoreCase(tipo))
+                .toList();
             model.addAttribute("resultados", resultados);
         } catch (Exception e) {
             model.addAttribute("error", "Error al filtrar embarcaciones: " + e.getMessage());
@@ -83,10 +90,16 @@ public class EmbarcacionesController {
      */
     @GetMapping("/{matricula}/asignar-patron")
     public String mostrarAsignarPatron(@PathVariable String matricula, Model model) {
-        // TODO: obtener embarcación por matrícula
-        // Embarcacion emb = embarcRepo.findByMatricula(matricula);
-        // model.addAttribute("embarcacion", emb);
-        model.addAttribute("embarcacion", new Object()); // temporal
+        Embarcacion emb = embarcRepo.findEmbarcacionByMatricula(matricula);
+        if (emb == null) {
+            model.addAttribute("error", "Embarcación no encontrada: " + matricula);
+            return "error";
+        }
+        model.addAttribute("embarcacion", emb);
+        
+        List<Patron> patrones = patronRepo.findAll();
+        model.addAttribute("patrones", patrones);
+        
         return "embarcaciones/asignar-patron";
     }
 
