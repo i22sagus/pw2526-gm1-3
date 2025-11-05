@@ -15,6 +15,8 @@
             <nav>
                 <a th:href="@{/}">Inicio</a>
                 <a th:href="@{/socios}">Socios</a>
+                <!-- Añadido enlace a patrones en el header -->
+                <a th:href="@{/patrones}">Patrones</a>
                 <a th:href="@{/embarcaciones}">Embarcaciones</a>
                 <a th:href="@{/alquileres}">Alquileres</a>
                 <a th:href="@{/actividades}">Actividades</a>
@@ -70,6 +72,13 @@
                 <h3>📋 Inscripciones</h3>
                 <p>Visualizar listado de inscripciones activas y gestionar cuotas.</p>
                 <span class="btn btn-primary">Ver Inscripciones →</span>
+            </a>
+
+            <!-- Añadida tarjeta para gestión de patrones -->
+            <a th:href="@{/patrones}" class="card" style="text-decoration: none; color: inherit;">
+                <h3>⚓ Gestión de Patrones</h3>
+                <p>Registrar patrones empleados y visualizar todos los patrones del club.</p>
+                <span class="btn btn-primary">Gestionar Patrones →</span>
             </a>
 
             <a th:href="@{/embarcaciones}" class="card" style="text-decoration: none; color: inherit;">
