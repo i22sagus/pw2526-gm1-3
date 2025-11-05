@@ -2,6 +2,7 @@ package gm1_3.es.uco.pw.practica1.controller;
 
 import java.util.List;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -11,6 +12,9 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseBody;
 
+import gm1_3.es.uco.pw.practica1.model.domain.Reserva;
+import gm1_3.es.uco.pw.practica1.model.repository.EmbarcacionAlquilerReservaRepository;
+
 /**
  * Controlador para la gestión de actividades del club.
  * Maneja vistas HTML y endpoints API para operaciones de actividades.
@@ -19,10 +23,8 @@ import org.springframework.web.bind.annotation.ResponseBody;
 @RequestMapping("/actividades")
 public class ActividadesController {
 
-    // TODO: inyectar repositorio de actividades, embarcaciones y socios
-    // private final ActividadRepository actividadRepo;
-    // private final EmbarcacionRepository embarcacionRepo;
-    // private final SocioInscripcionRepository socioRepo;
+    @Autowired
+    private EmbarcacionAlquilerReservaRepository repository;
 
     /**
      * Listar todas las actividades.
@@ -31,10 +33,8 @@ public class ActividadesController {
      */
     @GetMapping
     public String listarActividades(Model model) {
-        // TODO: obtener actividades del repositorio
-        // List<Actividad> actividades = actividadRepo.findAll();
-        // model.addAttribute("actividades", actividades);
-        model.addAttribute("actividades", List.of()); // temporal
+        List<Reserva> actividades = repository.findAllReservas();
+        model.addAttribute("actividades", actividades);
         return "actividades/list";
     }
 
