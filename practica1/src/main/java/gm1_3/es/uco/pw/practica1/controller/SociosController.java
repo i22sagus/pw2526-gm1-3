@@ -15,7 +15,9 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
 
 import gm1_3.es.uco.pw.practica1.model.domain.Inscripcion;
+import gm1_3.es.uco.pw.practica1.model.domain.Patron;
 import gm1_3.es.uco.pw.practica1.model.domain.Socio;
+import gm1_3.es.uco.pw.practica1.model.repository.PatronRepository;
 import gm1_3.es.uco.pw.practica1.model.repository.SocioInscripcionRepository;
 
 /**
@@ -26,9 +28,11 @@ import gm1_3.es.uco.pw.practica1.model.repository.SocioInscripcionRepository;
 public class SociosController {
 
     private final SocioInscripcionRepository repo;
+    private final PatronRepository patronRepo;
 
-    public SociosController(SocioInscripcionRepository repo) {
+    public SociosController(SocioInscripcionRepository repo, PatronRepository patronRepo) {
         this.repo = repo;
+        this.patronRepo = patronRepo;
     }
 
     // -----------------------
@@ -193,6 +197,10 @@ public class SociosController {
             Socio socio = new Socio(dni, nombre, apellidos, fn, direccion, fechaAlta, tituloPatron, esTitular, inscripcionId);
             int rows = repo.addSocio(socio);
             if (rows > 0) {
+                if (tituloPatron) {
+                    Patron patron = new Patron(dni, nombre, apellidos, fn, LocalDate.now());
+                    patronRepo.addPatron(patron);
+                }
                 return "redirect:/socios";
             } else {
                 model.addAttribute("error", "No se pudo insertar el socio en la base de datos.");
@@ -249,6 +257,10 @@ public class SociosController {
             Socio nuevo = new Socio(dni, nombre, apellidos, fn, direccion, LocalDate.now(), tituloPatron, esTitular, inscripcionId);
             int rows = repo.addSocio(nuevo);
             if (rows > 0) {
+                if (tituloPatron) {
+                    Patron patron = new Patron(dni, nombre, apellidos, fn, LocalDate.now());
+                    patronRepo.addPatron(patron);
+                }
                 return "redirect:/inscripciones";
             } else {
                 model.addAttribute("error", "No se pudo añadir el nuevo miembro a la inscripción.");
@@ -293,6 +305,25 @@ public class SociosController {
                 model.addAttribute("error", "Socio no encontrado: " + dni);
                 return "error";
             }
+            
+            if (tieneTitulo && !s.isTituloPatron()) {
+                // Verificar si ya existe en la tabla PATRON
+                Patron patronExistente = patronRepo.findByDni(dni);
+                if (patronExistente == null) {
+                    Patron patron = new Patron(
+                        s.getDni(), 
+                        s.getNombre(), 
+                        s.getApellidos(), 
+                        s.getFechaNacimiento(), 
+                        LocalDate.now()
+                    );
+                    patronRepo.addPatron(patron);
+                }
+            }
+            else if (!tieneTitulo && s.isTituloPatron()) {
+                patronRepo.deletePatron(dni);
+            }
+            
             s.setTituloPatron(tieneTitulo);
             int rows = repo.updateSocio(s);
             if (rows > 0) {
@@ -365,6 +396,37 @@ public class SociosController {
                 return "error";
             }
 
+            if (tituloPatron && !socio.isTituloPatron()) {
+                // Se está activando el título de patrón
+                Patron patronExistente = patronRepo.findByDni(dni);
+                if (patronExistente == null) {
+                    Patron patron = new Patron(
+                        socio.getDni(), 
+                        nombre, 
+                        apellidos, 
+                        socio.getFechaNacimiento(), 
+                        LocalDate.now()
+                    );
+                    patronRepo.addPatron(patron);
+                } else {
+                    // Actualizar datos del patrón existente
+                    patronExistente.setNombre(nombre);
+                    patronExistente.setApellidos(apellidos);
+                    patronRepo.updatePatron(patronExistente);
+                }
+            } else if (!tituloPatron && socio.isTituloPatron()) {
+                // Se está desactivando el título de patrón
+                patronRepo.deletePatron(dni);
+            } else if (tituloPatron && socio.isTituloPatron()) {
+                // Ya era patrón y sigue siéndolo, actualizar datos en tabla PATRON
+                Patron patronExistente = patronRepo.findByDni(dni);
+                if (patronExistente != null) {
+                    patronExistente.setNombre(nombre);
+                    patronExistente.setApellidos(apellidos);
+                    patronRepo.updatePatron(patronExistente);
+                }
+            }
+
             socio.setNombre(nombre);
             socio.setApellidos(apellidos);
             socio.setDireccion(direccion);
@@ -431,6 +493,9 @@ public class SociosController {
             
             // Caso 1: Inscripción INDIVIDUAL - borrar directamente
             if (inscripcion == null || "individual".equals(inscripcion.getTipo())) {
+                if (socio.isTituloPatron()) {
+                    patronRepo.deletePatron(dni);
+                }
                 int rows = repo.deleteSocio(dni);
                 if (rows > 0) {
                     return "redirect:/socios";
@@ -481,6 +546,10 @@ public class SociosController {
                     // Asignar nuevo titular
                     nuevoTitular.setEsTitular(true);
                     repo.updateSocio(nuevoTitular);
+                }
+                
+                if (socio.isTituloPatron()) {
+                    patronRepo.deletePatron(dni);
                 }
                 
                 // Finalmente, borrar al socio
