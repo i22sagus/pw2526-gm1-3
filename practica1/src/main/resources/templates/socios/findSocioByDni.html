@@ -85,8 +85,8 @@
                     <span class="detail-value" th:text="${socio.inscripcionId}">---</span>
                 </div>
             </div>
+            <!-- Eliminado el botón "Volver a Socios" de dentro de la información del socio -->
             <div class="btn-group">
-                <a th:href="@{/socios}" class="btn btn-secondary">← Volver a Socios</a>
                 <a th:href="@{/socios/buscar}" class="btn btn-primary">🔄 Nueva Búsqueda</a>
             </div>
         </div>
@@ -101,6 +101,11 @@
         <div th:if="${socio == null && error == null}" class="alert alert-info mt-3">
             <strong>ℹ️ Información</strong><br/>
             Ingrese un DNI en el formulario anterior para buscar un socio.
+        </div>
+
+        <!-- Botón de volver siempre visible -->
+        <div class="btn-group mt-3">
+            <a th:href="@{/socios}" class="btn btn-secondary">← Volver a Socios</a>
         </div>
     </main>
 
