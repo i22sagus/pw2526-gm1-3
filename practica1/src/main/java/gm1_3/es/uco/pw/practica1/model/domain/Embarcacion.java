@@ -9,11 +9,11 @@ public class Embarcacion {
     private float eslora_;
     private float manga_;
     private float calado_;
-    private int patronId_;      // FK a tabla Patron
+    private String patronId_;   // FK a tabla Patron (dni_patron)
 
     public Embarcacion() {}
 
-    public Embarcacion(String matricula, String tipo, String nombre, int plazas, float eslora, float manga, float calado, int patronId) {
+    public Embarcacion(String matricula, String tipo, String nombre, int plazas, float eslora, float manga, float calado, String patronId) {
         matricula_ = matricula;
         tipo_ = tipo;
         nombre_ = nombre;
@@ -46,7 +46,7 @@ public class Embarcacion {
     public float getCalado() { return calado_; }
     public void setCalado(float calado) { calado_ = calado; }
 
-    public int getPatronId() { return patronId_; }
-    public void setPatronId(int patronId) { patronId_ = patronId; }
+    public String getPatronId() { return patronId_; }
+    public void setPatronId(String patronId) { patronId_ = patronId; }
 
 }

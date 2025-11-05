@@ -4,7 +4,7 @@ import java.time.LocalDate;
 
 public class Reserva {
     private int reservaId_;    // PK
-    private int dni_;          // FK a tabla Socio
+    private String dni_;       // FK a tabla Socio
     private String matricula_; // FK a tabla Embarcacion
     private LocalDate fecha_;
     private int plazas_;
@@ -13,7 +13,7 @@ public class Reserva {
 
     public Reserva() {}
 
-    public Reserva(int reservaId, int dni, String matricula, LocalDate fecha, int plazas, String proposito, float precio) {
+    public Reserva(int reservaId, String dni, String matricula, LocalDate fecha, int plazas, String proposito, float precio) {
         reservaId_ = reservaId;
         dni_ = dni;
         matricula_ = matricula;
@@ -27,8 +27,8 @@ public class Reserva {
     public int getReservaId() { return reservaId_; }
     public void setReservaId(int reservaId) { reservaId_ = reservaId; }
 
-    public int getDni() { return dni_; }
-    public void setDni(int dni) { dni_ = dni; }
+    public String getDni() { return dni_; }
+    public void setDni(String dni) { dni_ = dni; }
 
     public String getMatricula() { return matricula_; }
     public void setMatricula(String matricula) { matricula_ = matricula; }

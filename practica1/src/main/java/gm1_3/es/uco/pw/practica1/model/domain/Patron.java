@@ -8,6 +8,7 @@ public class Patron {
     private String apellidos_;
     private LocalDate fechaNacimiento_;
     private LocalDate fechaTitulo_;
+    private String tipo_;           // "socio" o "empleado"
 
     public Patron() {}
 
@@ -17,6 +18,15 @@ public class Patron {
         apellidos_ = apellidos;
         fechaNacimiento_ = fechaNacimiento;
         fechaTitulo_ = fechaTitulo;
+    }
+
+    public Patron(String dniPatron, String nombre, String apellidos, LocalDate fechaNacimiento, LocalDate fechaTitulo, String tipo) {
+        dniPatron_ = dniPatron;
+        nombre_ = nombre;
+        apellidos_ = apellidos;
+        fechaNacimiento_ = fechaNacimiento;
+        fechaTitulo_ = fechaTitulo;
+        tipo_ = tipo;
     }
 
     // Getters y Setters    
@@ -34,4 +44,7 @@ public class Patron {
 
     public LocalDate getFechaTitulo() { return fechaTitulo_; }
     public void setFechaTitulo(LocalDate fechaTitulo) { fechaTitulo_ = fechaTitulo; }
+
+    public String getTipo() { return tipo_; }
+    public void setTipo(String tipo) { tipo_ = tipo; }
 }

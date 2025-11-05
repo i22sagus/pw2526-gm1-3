@@ -15,12 +15,14 @@ CREATE TABLE INSCRIPCION (
 -- =========================================================
 -- 2. Tabla PATRON
 -- =========================================================
+-- Agregado campo tipo para distinguir entre patrones socio y empleado
 CREATE TABLE PATRON (
     dni_patron VARCHAR(15) PRIMARY KEY,
     nombre VARCHAR(50),
     apellidos VARCHAR(50),
     fecha_nacimiento DATE,
-    fecha_titulo DATE
+    fecha_titulo DATE,
+    tipo VARCHAR(20) CHECK (tipo IN ('socio', 'empleado'))
 );
 
 -- =========================================================

@@ -3,7 +3,6 @@ package gm1_3.es.uco.pw.practica1.controller;
 import java.time.LocalDate;
 import java.util.List;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -13,9 +12,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
-
-import gm1_3.es.uco.pw.practica1.model.domain.Alquiler;
-import gm1_3.es.uco.pw.practica1.model.repository.EmbarcacionAlquilerReservaRepository;
+import org.springframework.web.bind.annotation.RestController;
 
 /**
  * Controlador para la gestión de alquileres de embarcaciones.
@@ -25,8 +22,10 @@ import gm1_3.es.uco.pw.practica1.model.repository.EmbarcacionAlquilerReservaRepo
 @RequestMapping("/alquileres")
 public class AlquileresController {
 
-    @Autowired
-    private EmbarcacionAlquilerReservaRepository repository;
+    // TODO: inyectar repositorio de alquileres, embarcaciones y socios
+    // private final AlquilerRepository alquilerRepo;
+    // private final EmbarcacionRepository embarcacionRepo;
+    // private final SocioInscripcionRepository socioRepo;
 
     /**
      * Listar todos los alquileres futuros.
@@ -35,8 +34,10 @@ public class AlquileresController {
      */
     @GetMapping
     public String listarAlquileres(Model model) {
-        List<Alquiler> alquileres = repository.findAllAlquileres();
-        model.addAttribute("alquileres", alquileres);
+        // TODO: obtener alquileres del repositorio
+        // List<Alquiler> alquileres = alquilerRepo.findFuturos();
+        // model.addAttribute("alquileres", alquileres);
+        model.addAttribute("alquileres", List.of()); // temporal
         return "alquileres/list";
     }
 
@@ -68,7 +69,7 @@ public class AlquileresController {
             }
 
             // TODO: obtener embarcaciones disponibles
-            // List<Embarcacion> disponibles = repository.findDisponibles(fechaInicio, fechaFin);
+            // List<Embarcacion> disponibles = embarcacionRepo.findDisponibles(fechaInicio, fechaFin);
             // model.addAttribute("disponibles", disponibles);
             model.addAttribute("disponibles", List.of()); // temporal
         } catch (Exception e) {

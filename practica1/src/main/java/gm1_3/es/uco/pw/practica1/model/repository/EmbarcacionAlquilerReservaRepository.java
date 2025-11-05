@@ -181,7 +181,7 @@ public class EmbarcacionAlquilerReservaRepository {
             e.setEslora(rs.getFloat("eslora"));
             e.setManga(rs.getFloat("manga"));
             e.setCalado(rs.getFloat("calado"));
-            e.setPatronId(rs.getInt("patron_id"));
+            e.setPatronId(rs.getString("patron_id"));
             return e;
         }
     }
@@ -208,7 +208,7 @@ public class EmbarcacionAlquilerReservaRepository {
         public Reserva mapRow(@NonNull ResultSet rs, int rowNum) throws SQLException {
             Reserva r = new Reserva();
             r.setReservaId(rs.getInt("reserva_id"));
-            r.setDni(rs.getInt("dni"));
+            r.setDni(rs.getString("dni"));
             r.setMatricula(rs.getString("matricula"));
             if (rs.getDate("fecha") != null)
                 r.setFecha(rs.getDate("fecha").toLocalDate());

@@ -27,13 +27,14 @@ public class PatronRepository {
     // CRUD - CREATE
     // -----------------------------------
     public int addPatron(Patron patron) {
-        String sql = "INSERT INTO PATRON (dni_patron, nombre, apellidos, fecha_nacimiento, fecha_titulo) VALUES (?, ?, ?, ?, ?)";
+        String sql = "INSERT INTO PATRON (dni_patron, nombre, apellidos, fecha_nacimiento, fecha_titulo, tipo) VALUES (?, ?, ?, ?, ?, ?)";
         return jdbcTemplate.update(sql,
                 patron.getDniPatron(),
                 patron.getNombre(),
                 patron.getApellidos(),
                 patron.getFechaNacimiento(),
-                patron.getFechaTitulo());
+                patron.getFechaTitulo(),
+                patron.getTipo());
     }
 
     // -----------------------------------
@@ -61,12 +62,13 @@ public class PatronRepository {
     // UPDATE
     // -----------------------------------
     public int updatePatron(Patron patron) {
-        String sql = "UPDATE Patron SET nombre = ?, apellidos = ?, fecha_nacimiento = ?, fecha_titulo = ? WHERE dni_patron = ?";
+        String sql = "UPDATE Patron SET nombre = ?, apellidos = ?, fecha_nacimiento = ?, fecha_titulo = ?, tipo = ? WHERE dni_patron = ?";
         return jdbcTemplate.update(sql,
                 patron.getNombre(),
                 patron.getApellidos(),
                 patron.getFechaNacimiento(),
                 patron.getFechaTitulo(),
+                patron.getTipo(),
                 patron.getDniPatron());
     }
 
@@ -95,6 +97,7 @@ public class PatronRepository {
             if (rs.getDate("fecha_titulo") != null) {
                 patron.setFechaTitulo(rs.getDate("fecha_titulo").toLocalDate());
             }
+            patron.setTipo(rs.getString("tipo"));
 
             return patron;
         }
