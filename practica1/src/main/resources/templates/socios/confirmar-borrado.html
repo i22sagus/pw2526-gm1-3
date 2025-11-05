@@ -74,42 +74,65 @@
             border-color: #007bff;
             box-shadow: 0 0 5px rgba(0, 123, 255, 0.5);
         }
+        /* Redesigned button group for equal size and better aesthetics */
         .btn-group-confirmation {
             display: flex;
-            gap: 1rem;
+            gap: 1.5rem;
             justify-content: center;
             margin-top: 2rem;
         }
-        .btn-group-confirmation form {
+        .btn-group-confirmation form,
+        .btn-group-confirmation > a {
             flex: 1;
+            max-width: 200px;
         }
-        .btn-group-confirmation button {
+        .btn-group-confirmation button,
+        .btn-group-confirmation a {
             width: 100%;
-            padding: 0.75rem 1.5rem;
+            padding: 1rem 1.5rem;
             font-size: 1rem;
+            font-weight: 600;
             border: none;
-            border-radius: 4px;
+            border-radius: 8px;
             cursor: pointer;
-            font-weight: bold;
-        }
-        .btn-delete {
-            background-color: #e74c3c;
-            color: white;
-        }
-        .btn-delete:hover {
-            background-color: #c0392b;
-        }
-        .btn-cancel {
-            background-color: #95a5a6;
-            color: white;
+            transition: all 0.3s ease;
             text-decoration: none;
             display: flex;
             align-items: center;
             justify-content: center;
+            gap: 0.5rem;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        .btn-delete {
+            background: linear-gradient(135deg, #dc3545 0%, #c82333 100%);
+            color: white;
+        }
+        .btn-delete:hover {
+            background: linear-gradient(135deg, #c82333 0%, #bd2130 100%);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(220, 53, 69, 0.4);
+        }
+        .btn-delete:active {
+            transform: translateY(0);
+            box-shadow: 0 2px 4px rgba(220, 53, 69, 0.3);
+        }
+        .btn-cancel {
+            background: linear-gradient(135deg, #6c757d 0%, #5a6268 100%);
+            color: white;
         }
         .btn-cancel:hover {
-            background-color: #7f8c8d;
+            background: linear-gradient(135deg, #5a6268 0%, #545b62 100%);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(108, 117, 125, 0.4);
         }
+        .btn-cancel:active {
+            transform: translateY(0);
+            box-shadow: 0 2px 4px rgba(108, 117, 125, 0.3);
+        }
+        .btn-icon {
+            font-size: 1.2rem;
+        }
+        /* </CHANGE> */
         .inscription-type-badge {
             display: inline-block;
             padding: 0.4rem 0.8rem;
@@ -151,7 +174,6 @@
                 <p><strong>Dirección:</strong> <span th:text="${socio.direccion}">---</span></p>
                 <p><strong>Fecha de Alta:</strong> <span th:text="${socio.fechaAlta}">---</span></p>
                 <p><strong>Es Titular:</strong> <span th:text="${socio.esTitular ? 'Sí' : 'No'}">---</span></p>
-                <!-- Display inscription type -->
                 <p><strong>Tipo de Inscripción:</strong> 
                     <span class="inscription-type-badge" 
                           th:classappend="${inscripcion.tipo == 'familiar' ? 'badge-familiar' : 'badge-individual'}"
@@ -159,7 +181,6 @@
                 </p>
             </div>
 
-            <!-- Conditional display: if family inscription and socio is titular, show new titular selection -->
             <div th:if="${inscripcion.tipo == 'familiar' && socio.esTitular && otrosSocios != null && !otrosSocios.isEmpty()}">
                 <div class="info-text">
                     <strong>ℹ️ Información:</strong> Este socio es el titular de una inscripción familiar. 
@@ -183,26 +204,46 @@
                         El socio seleccionado se convertirá en el nuevo titular de la inscripción. No se puede deshacer.
                     </div>
 
+                    <!-- Redesigned button group with equal sizes and better styling -->
                     <div class="btn-group-confirmation">
-                        <button type="submit" class="btn-delete">Sí, Borrar y Reasignar Titular</button>
-                        <a th:href="@{/socios}" class="btn-cancel">Cancelar</a>
+                        <button type="submit" class="btn-delete">
+                            <span class="btn-icon">🗑️</span>
+                            <span>Sí, Borrar Socio</span>
+                        </button>
+                        <a th:href="@{/socios}" class="btn-cancel">
+                            <span class="btn-icon">✖️</span>
+                            <span>Cancelar</span>
+                        </a>
                     </div>
+                    <!-- </CHANGE> -->
                 </form>
             </div>
 
-            <!-- Display for individual inscriptions or non-titular family members -->
             <div th:if="${inscripcion.tipo == 'individual' || !socio.esTitular || (otrosSocios == null || otrosSocios.isEmpty())}">
-                <div class="warning-text">
+                <!-- Added warning for titular with only minors -->
+                <div th:if="${inscripcion.tipo == 'familiar' && socio.esTitular && (otrosSocios == null || otrosSocios.isEmpty())}" class="warning-text">
+                    <strong>⚠️ Atención:</strong> Al eliminar este titular, también se eliminarán todos los menores de edad asociados a esta inscripción familiar y la inscripción misma. Esta acción no se puede deshacer.
+                </div>
+                <div th:unless="${inscripcion.tipo == 'familiar' && socio.esTitular && (otrosSocios == null || otrosSocios.isEmpty())}" class="warning-text">
                     <strong>⚠️ Atención:</strong> Esta acción eliminará permanentemente al socio del sistema. No se puede deshacer. 
                     ¿Está seguro de que desea continuar?
                 </div>
+                <!-- </CHANGE> -->
 
+                <!-- Redesigned button group with equal sizes and better styling -->
                 <div class="btn-group-confirmation">
                     <form method="post" th:action="@{/socios/{dni}/borrar(dni=${socio.dni})}">
-                        <button type="submit" class="btn-delete">Sí, Borrar Socio</button>
+                        <button type="submit" class="btn-delete">
+                            <span class="btn-icon">🗑️</span>
+                            <span>Sí, Borrar Socio</span>
+                        </button>
                     </form>
-                    <a th:href="@{/socios}" class="btn-cancel">Cancelar</a>
+                    <a th:href="@{/socios}" class="btn-cancel">
+                        <span class="btn-icon">✖️</span>
+                        <span>Cancelar</span>
+                    </a>
                 </div>
+                <!-- </CHANGE> -->
             </div>
         </div>
     </main>

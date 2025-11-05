@@ -25,7 +25,6 @@
         <div class="alert alert-info" th:if="${inscripcionId != null}">
             <strong>Inscripción seleccionada:</strong> #<span th:text="${inscripcionId}">1</span>
             <br/>
-            <!-- Show information about existing members -->
             <span th:if="${numSociosExistentes != null && numSociosExistentes > 0}">
                 Esta inscripción ya tiene <strong th:text="${numSociosExistentes}">0</strong> socio(s) registrado(s).
                 <span th:if="${tieneTitular}">El nuevo socio será agregado como <strong>familiar</strong>.</span>
@@ -33,6 +32,11 @@
             </span>
             <span th:if="${numSociosExistentes == null || numSociosExistentes == 0}">
                 Esta inscripción no tiene socios aún. El nuevo socio será el <strong>titular</strong>.
+            </span>
+            <!-- Added info about minors -->
+            <br/>
+            <span th:if="${tieneTitular}">
+                ℹ️ <em>Puede añadir menores de edad a esta inscripción existente.</em>
             </span>
             <!-- </CHANGE> -->
         </div>
@@ -73,7 +77,6 @@
                         ¿Tiene título de Patrón de Embarcación?
                     </label>
                 </div>
-                <!-- Conditionally set esTitular based on whether inscription has a titular -->
                 <div class="form-group">
                     <input type="hidden" name="esTitular" th:value="${tieneTitular ? 'false' : 'true'}"/>
                     <div class="alert alert-info" style="margin: 0; padding: 0.5rem;">
@@ -85,7 +88,6 @@
                         </span>
                     </div>
                 </div>
-                <!-- </CHANGE> -->
             </div>
 
             <div class="btn-group">

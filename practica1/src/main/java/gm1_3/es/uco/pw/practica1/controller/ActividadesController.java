@@ -1,12 +1,7 @@
 package gm1_3.es.uco.pw.practica1.controller;
 
-import java.time.LocalDate;
-import java.time.Period;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -16,13 +11,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseBody;
 
-import gm1_3.es.uco.pw.practica1.model.domain.Alquiler;
-import gm1_3.es.uco.pw.practica1.model.domain.Embarcacion;
-import gm1_3.es.uco.pw.practica1.model.domain.Reserva;
-import gm1_3.es.uco.pw.practica1.model.domain.Socio;
-import gm1_3.es.uco.pw.practica1.model.repository.EmbarcacionAlquilerReservaRepository;
-import gm1_3.es.uco.pw.practica1.model.repository.SocioInscripcionRepository;
-
 /**
  * Controlador para la gestión de actividades del club.
  * Maneja vistas HTML y endpoints API para operaciones de actividades.
@@ -31,21 +19,22 @@ import gm1_3.es.uco.pw.practica1.model.repository.SocioInscripcionRepository;
 @RequestMapping("/actividades")
 public class ActividadesController {
 
-    @Autowired
-    private EmbarcacionAlquilerReservaRepository embarcacionAlquilerReservaRepo;
-    
-    @Autowired
-    private SocioInscripcionRepository socioInscripcionRepo;
+    // TODO: inyectar repositorio de actividades, embarcaciones y socios
+    // private final ActividadRepository actividadRepo;
+    // private final EmbarcacionRepository embarcacionRepo;
+    // private final SocioInscripcionRepository socioRepo;
 
     /**
-     * Listar todas las actividades (reservas).
+     * Listar todas las actividades.
      * @param model Modelo para pasar datos a la vista
      * @return Vista con listado de actividades
      */
     @GetMapping
     public String listarActividades(Model model) {
-        List<Reserva> reservas = embarcacionAlquilerReservaRepo.findAllReservas();
-        model.addAttribute("actividades", reservas);
+        // TODO: obtener actividades del repositorio
+        // List<Actividad> actividades = actividadRepo.findAll();
+        // model.addAttribute("actividades", actividades);
+        model.addAttribute("actividades", List.of()); // temporal
         return "actividades/list";
     }
 
@@ -59,146 +48,19 @@ public class ActividadesController {
     }
 
     /**
-     * REST endpoint para obtener embarcaciones disponibles con patrón.
-     * @return Lista de embarcaciones que pueden ser reservadas
-     */
-    @PostMapping("/api/embarcaciones-disponibles")
-    @ResponseBody
-    public ResponseEntity<?> obtenerEmbarcacionesDisponibles(@RequestBody Map<String, String> payload) {
-        String fechaStr = payload.get("fecha");
-        LocalDate fecha = LocalDate.parse(fechaStr);
-        
-        List<Embarcacion> embarcaciones = embarcacionAlquilerReservaRepo.findAllEmbarcaciones();
-        List<Embarcacion> conPatron = embarcaciones.stream()
-            .filter(e -> e.getPatronId() != null && !e.getPatronId().isEmpty())
-            .filter(e -> estaDisponibleEnFecha(e.getMatricula(), fecha))
-            .toList();
-        
-        return ResponseEntity.ok(conPatron);
-    }
-
-    /**
      * REST endpoint para reservar actividad.
-     * Valida disponibilidad, patrón asignado, capacidad y edad del socio.
+     * Valida disponibilidad, patrón asignado y capacidad
      */
     @PostMapping("/api/actividades/reservar")
     @ResponseBody
-    public ResponseEntity<?> reservarActividad(@RequestBody Map<String, Object> payload) {
-        try {
-            String dniSocio = ((String) payload.get("dniSocio")).trim();
-            String matricula = ((String) payload.get("matricula")).trim();
-            String fechaStr = (String) payload.get("fecha");
-            int plazas = ((Number) payload.get("numPlazas")).intValue();
-            String proposito = ((String) payload.get("proposito")).trim();
-            
-            LocalDate fecha = LocalDate.parse(fechaStr);
-            
-            // Validación 1: Socio existe y es mayor de edad
-            Socio socio = socioInscripcionRepo.findSocioByDni(dniSocio);
-            if (socio == null) {
-                return ResponseEntity.badRequest().body(Map.of(
-                    "error", "El socio con DNI " + dniSocio + " no existe"
-                ));
-            }
-            
-            if (!esIndividuoMayorDeEdad(socio)) {
-                return ResponseEntity.badRequest().body(Map.of(
-                    "error", "El socio debe ser mayor de edad para reservar una actividad"
-                ));
-            }
-            
-            // Validación 2: Embarcación existe y tiene patrón
-            Embarcacion embarcacion = embarcacionAlquilerReservaRepo.findEmbarcacionByMatricula(matricula);
-            if (embarcacion == null) {
-                return ResponseEntity.badRequest().body(Map.of(
-                    "error", "La embarcación con matrícula " + matricula + " no existe"
-                ));
-            }
-            
-            if (embarcacion.getPatronId() == null || embarcacion.getPatronId().isEmpty()) {
-                return ResponseEntity.badRequest().body(Map.of(
-                    "error", "La embarcación " + matricula + " no tiene patrón asignado"
-                ));
-            }
-            
-            // Validación 3: Embarcación disponible en la fecha
-            if (!estaDisponibleEnFecha(matricula, fecha)) {
-                return ResponseEntity.badRequest().body(Map.of(
-                    "error", "La embarcación no está disponible en la fecha " + fecha
-                ));
-            }
-            
-            // Validación 4: Capacidad suficiente (descontar 1 plaza para el patrón)
-            int plazasDisponibles = embarcacion.getPlazas() - 1;
-            if (plazas > plazasDisponibles) {
-                return ResponseEntity.badRequest().body(Map.of(
-                    "error", "Plazas insuficientes. Disponibles: " + plazasDisponibles + ", solicitadas: " + plazas
-                ));
-            }
-            
-            Reserva reserva = new Reserva();
-            reserva.setReservaId(generarIdReserva());
-            reserva.setDni(dniSocio);
-            reserva.setMatricula(matricula);
-            reserva.setFecha(fecha);
-            reserva.setPlazas(plazas);
-            reserva.setProposito(proposito);
-            reserva.setPrecio(plazas * 40.0f); // 40€ por persona
-            
-            embarcacionAlquilerReservaRepo.addReserva(reserva);
-            
-            return ResponseEntity.ok(Map.of(
-                "success", true,
-                "mensaje", "Reserva realizada exitosamente",
-                "reservaId", reserva.getReservaId(),
-                "precioTotal", reserva.getPrecio()
-            ));
-            
-        } catch (Exception e) {
-            e.printStackTrace();
-            return ResponseEntity.badRequest().body(Map.of(
-                "error", "Error al procesar la reserva: " + e.getMessage()
-            ));
-        }
-    }
-
-    /**
-     * Comprueba si una embarcación está disponible en una fecha.
-     * No debe haber reservas ni alquileres en esa fecha.
-     */
-    private boolean estaDisponibleEnFecha(String matricula, LocalDate fecha) {
-        List<Reserva> reservas = embarcacionAlquilerReservaRepo.findAllReservas();
-        boolean hasReservaEnFecha = reservas.stream()
-            .anyMatch(r -> r.getMatricula().equals(matricula) && r.getFecha().equals(fecha));
-        
-        if (hasReservaEnFecha) return false;
-        
-        List<Alquiler> alquileres = embarcacionAlquilerReservaRepo.findAllAlquileres();
-        boolean hasAlquilerEnFecha = alquileres.stream()
-            .anyMatch(a -> a.getMatricula().equals(matricula) && 
-                          a.getFechaInicio() != null && a.getFechaFin() != null &&
-                          !fecha.isBefore(a.getFechaInicio()) && !fecha.isAfter(a.getFechaFin()));
-        
-        return !hasAlquilerEnFecha;
-    }
-
-    /**
-     * Comprueba si un socio es un individuo mayor de edad.
-     * Mayor de edad = nació hace más de 18 años.
-     */
-    private boolean esIndividuoMayorDeEdad(Socio socio) {
-        if (socio.getFechaNacimiento() == null) {
-            return false;
-        }
-        
-        Period periodo = Period.between(socio.getFechaNacimiento(), LocalDate.now());
-        return periodo.getYears() >= 18;
-    }
-
-    /**
-     * Genera un ID único para la reserva (simplificado: usa timestamp).
-     */
-    private int generarIdReserva() {
-        return (int) (System.currentTimeMillis() % Integer.MAX_VALUE);
+    public ResponseEntity<?> reservarActividad(@RequestBody Object payload) {
+        // TODO: implementar lógica completa
+        // Validaciones:
+        // - Embarcación debe tener patrón asignado
+        // - Embarcación debe estar disponible en la fecha
+        // - Capacidad suficiente
+        // - Socio solicitante debe ser mayor de edad
+        // Precio: 40€ por persona
+        return ResponseEntity.ok("Endpoint reservarActividad (implementar con repositorio)");
     }
 }

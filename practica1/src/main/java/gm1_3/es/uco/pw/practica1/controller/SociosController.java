@@ -187,20 +187,40 @@ public class SociosController {
             LocalDate fn = LocalDate.parse(fechaNacimiento);
             LocalDate fechaAlta = LocalDate.now();
 
-            // Validar mayoría de edad (18 años)
             LocalDate hace18Anos = LocalDate.now().minusYears(18);
-            if (fn.isAfter(hace18Anos)) {
-                model.addAttribute("error", "El socio debe ser mayor de 18 años.");
-                return "error";
+            boolean esMenor = fn.isAfter(hace18Anos);
+            
+            // Get existing members to check if there's a titular
+            List<Socio> sociosExistentes = repo.findSociosByInscripcion(inscripcionId);
+            boolean tieneTitular = sociosExistentes.stream().anyMatch(Socio::isEsTitular);
+            
+            if (esMenor) {
+                // Minors can only be added to existing inscriptions with a titular
+                if (!tieneTitular) {
+                    model.addAttribute("error", "Los menores de edad solo pueden añadirse a inscripciones existentes con un titular adulto.");
+                    return "error";
+                }
+                // Minors cannot be titular or have patron title
+                esTitular = false;
+                tituloPatron = false;
+            } else {
+                // Adults must be 18 or older
+                if (fn.isAfter(hace18Anos)) {
+                    model.addAttribute("error", "El socio debe ser mayor de 18 años para ser titular.");
+                    return "error";
+                }
             }
 
             Socio socio = new Socio(dni, nombre, apellidos, fn, direccion, fechaAlta, tituloPatron, esTitular, inscripcionId);
             int rows = repo.addSocio(socio);
             if (rows > 0) {
                 if (tituloPatron) {
-                    Patron patron = new Patron(dni, nombre, apellidos, fn, LocalDate.now());
+                    Patron patron = new Patron(dni, nombre, apellidos, fn, LocalDate.now(), "socio");
                     patronRepo.addPatron(patron);
                 }
+                
+                actualizarPrecioInscripcion(inscripcionId);
+                
                 return "redirect:/socios";
             } else {
                 model.addAttribute("error", "No se pudo insertar el socio en la base de datos.");
@@ -253,14 +273,28 @@ public class SociosController {
                 model.addAttribute("error", "Inscripción no encontrada: " + inscripcionId);
                 return "error";
             }
+            
             LocalDate fn = LocalDate.parse(fechaNacimiento);
+            
+            LocalDate hace18Anos = LocalDate.now().minusYears(18);
+            boolean esMenor = fn.isAfter(hace18Anos);
+            
+            if (esMenor) {
+                // Minors cannot be titular or have patron title
+                esTitular = false;
+                tituloPatron = false;
+            }
+            
             Socio nuevo = new Socio(dni, nombre, apellidos, fn, direccion, LocalDate.now(), tituloPatron, esTitular, inscripcionId);
             int rows = repo.addSocio(nuevo);
             if (rows > 0) {
                 if (tituloPatron) {
-                    Patron patron = new Patron(dni, nombre, apellidos, fn, LocalDate.now());
+                    Patron patron = new Patron(dni, nombre, apellidos, fn, LocalDate.now(), "socio");
                     patronRepo.addPatron(patron);
                 }
+                
+                actualizarPrecioInscripcion(inscripcionId);
+                
                 return "redirect:/inscripciones";
             } else {
                 model.addAttribute("error", "No se pudo añadir el nuevo miembro a la inscripción.");
@@ -315,7 +349,8 @@ public class SociosController {
                         s.getNombre(), 
                         s.getApellidos(), 
                         s.getFechaNacimiento(), 
-                        LocalDate.now()
+                        LocalDate.now(),
+                        "socio"
                     );
                     patronRepo.addPatron(patron);
                 }
@@ -405,13 +440,17 @@ public class SociosController {
                         nombre, 
                         apellidos, 
                         socio.getFechaNacimiento(), 
-                        LocalDate.now()
+                        LocalDate.now(),
+                        "socio"
                     );
                     patronRepo.addPatron(patron);
                 } else {
                     // Actualizar datos del patrón existente
                     patronExistente.setNombre(nombre);
                     patronExistente.setApellidos(apellidos);
+                    if (patronExistente.getTipo() == null) {
+                        patronExistente.setTipo("socio");
+                    }
                     patronRepo.updatePatron(patronExistente);
                 }
             } else if (!tituloPatron && socio.isTituloPatron()) {
@@ -423,6 +462,9 @@ public class SociosController {
                 if (patronExistente != null) {
                     patronExistente.setNombre(nombre);
                     patronExistente.setApellidos(apellidos);
+                    if (patronExistente.getTipo() == null) {
+                        patronExistente.setTipo("socio");
+                    }
                     patronRepo.updatePatron(patronExistente);
                 }
             }
@@ -466,6 +508,10 @@ public class SociosController {
             List<Socio> otrosSocios = repo.findSociosByInscripcion(socio.getInscripcionId())
                 .stream()
                 .filter(s -> !s.getDni().equals(dni)) // Excluir al socio que se va a borrar
+                .filter(s -> {
+                    LocalDate hace18Anos = LocalDate.now().minusYears(18);
+                    return s.getFechaNacimiento().isBefore(hace18Anos) || s.getFechaNacimiento().isEqual(hace18Anos);
+                })
                 .toList();
             model.addAttribute("otrosSocios", otrosSocios);
         }
@@ -480,6 +526,7 @@ public class SociosController {
     public String borrarSocio(
             @PathVariable String dni,
             @RequestParam(required = false) String nuevoTitularDni,
+            @RequestParam(required = false) String accion,
             Model model
     ) {
         try {
@@ -491,13 +538,16 @@ public class SociosController {
 
             Inscripcion inscripcion = repo.findInscripcionById(socio.getInscripcionId());
             
-            // Caso 1: Inscripción INDIVIDUAL - borrar directamente
-            if (inscripcion == null || "individual".equals(inscripcion.getTipo())) {
+            if (inscripcion != null && "individual".equals(inscripcion.getTipo())) {
+                // Borrar de tabla PATRON si tiene título
                 if (socio.isTituloPatron()) {
                     patronRepo.deletePatron(dni);
                 }
+                // Borrar socio
                 int rows = repo.deleteSocio(dni);
                 if (rows > 0) {
+                    // Borrar inscripción
+                    repo.deleteInscripcion(inscripcion.getInscripcionId());
                     return "redirect:/socios";
                 } else {
                     model.addAttribute("error", "No se pudo borrar el socio.");
@@ -505,49 +555,94 @@ public class SociosController {
                 }
             }
             
-            // Caso 2: Inscripción FAMILIAR
-            if ("familiar".equals(inscripcion.getTipo())) {
-                // Si el socio a borrar es titular
-                if (socio.isEsTitular()) {
-                    // Validar que se proporcionó un nuevo titular
-                    if (nuevoTitularDni == null || nuevoTitularDni.isBlank()) {
-                        model.addAttribute("error", "Para inscripciones familiares, debe seleccionar un nuevo titular.");
-                        model.addAttribute("socio", socio);
-                        model.addAttribute("inscripcion", inscripcion);
-                        List<Socio> otrosSocios = repo.findSociosByInscripcion(socio.getInscripcionId())
-                            .stream()
-                            .filter(s -> !s.getDni().equals(dni))
-                            .toList();
-                        model.addAttribute("otrosSocios", otrosSocios);
-                        return "socios/confirmar-borrado";
+            if (inscripcion != null && "familiar".equals(inscripcion.getTipo()) && !socio.isEsTitular()) {
+                // Borrar de tabla PATRON si tiene título
+                if (socio.isTituloPatron()) {
+                    patronRepo.deletePatron(dni);
+                }
+                // Borrar socio
+                int rows = repo.deleteSocio(dni);
+                if (rows > 0) {
+                    actualizarPrecioInscripcion(socio.getInscripcionId());
+                    return "redirect:/socios";
+                } else {
+                    model.addAttribute("error", "No se pudo borrar el socio.");
+                    return "error";
+                }
+            }
+            
+            if (inscripcion != null && "familiar".equals(inscripcion.getTipo()) && socio.isEsTitular()) {
+                // Obtener otros socios de la inscripción
+                List<Socio> otrosSocios = repo.findSociosByInscripcion(socio.getInscripcionId())
+                    .stream()
+                    .filter(s -> !s.getDni().equals(dni))
+                    .toList();
+                
+                // Check if there are only minors left
+                LocalDate hace18Anos = LocalDate.now().minusYears(18);
+                List<Socio> sociosMayores = otrosSocios.stream()
+                    .filter(s -> s.getFechaNacimiento().isBefore(hace18Anos) || s.getFechaNacimiento().isEqual(hace18Anos))
+                    .toList();
+                
+                // If there are only minors (no adults), delete all minors and the inscription
+                if (sociosMayores.isEmpty() && !otrosSocios.isEmpty()) {
+                    // Delete all minors
+                    for (Socio menor : otrosSocios) {
+                        if (menor.isTituloPatron()) {
+                            patronRepo.deletePatron(menor.getDni());
+                        }
+                        repo.deleteSocio(menor.getDni());
                     }
-                    
-                    // Validar que el nuevo titular existe y es mayor de edad
-                    Socio nuevoTitular = repo.findSocioByDni(nuevoTitularDni);
-                    if (nuevoTitular == null) {
-                        model.addAttribute("error", "El nuevo titular seleccionado no existe.");
-                        return "error";
+                    // Delete the titular
+                    if (socio.isTituloPatron()) {
+                        patronRepo.deletePatron(dni);
                     }
-                    
-                    // Validar mayoría de edad
-                    LocalDate hace18Anos = LocalDate.now().minusYears(18);
-                    if (nuevoTitular.getFechaNacimiento().isAfter(hace18Anos)) {
-                        model.addAttribute("error", "El nuevo titular debe ser mayor de 18 años.");
-                        model.addAttribute("socio", socio);
-                        model.addAttribute("inscripcion", inscripcion);
-                        List<Socio> otrosSocios = repo.findSociosByInscripcion(socio.getInscripcionId())
-                            .stream()
-                            .filter(s -> !s.getDni().equals(dni))
-                            .toList();
-                        model.addAttribute("otrosSocios", otrosSocios);
-                        return "socios/confirmar-borrado";
-                    }
-                    
-                    // Asignar nuevo titular
-                    nuevoTitular.setEsTitular(true);
-                    repo.updateSocio(nuevoTitular);
+                    repo.deleteSocio(dni);
+                    // Delete the inscription
+                    repo.deleteInscripcion(inscripcion.getInscripcionId());
+                    return "redirect:/socios";
                 }
                 
+                // Si no hay otros socios, borrar inscripción completa
+                if (otrosSocios.isEmpty()) {
+                    if (socio.isTituloPatron()) {
+                        patronRepo.deletePatron(dni);
+                    }
+                    repo.deleteSocio(dni);
+                    repo.deleteInscripcion(inscripcion.getInscripcionId());
+                    return "redirect:/socios";
+                }
+                
+                // Si hay otros socios adultos, debe proporcionar nuevo titular
+                if (nuevoTitularDni == null || nuevoTitularDni.isBlank()) {
+                    model.addAttribute("error", "Debe seleccionar un nuevo titular para la inscripción familiar.");
+                    model.addAttribute("socio", socio);
+                    model.addAttribute("inscripcion", inscripcion);
+                    model.addAttribute("otrosSocios", sociosMayores);
+                    return "socios/confirmar-borrado";
+                }
+                
+                // Validar que el nuevo titular existe y es mayor de edad
+                Socio nuevoTitular = repo.findSocioByDni(nuevoTitularDni);
+                if (nuevoTitular == null) {
+                    model.addAttribute("error", "El nuevo titular seleccionado no existe.");
+                    return "error";
+                }
+                
+                // Validar mayoría de edad
+                if (nuevoTitular.getFechaNacimiento().isAfter(hace18Anos)) {
+                    model.addAttribute("error", "El nuevo titular debe ser mayor de 18 años.");
+                    model.addAttribute("socio", socio);
+                    model.addAttribute("inscripcion", inscripcion);
+                    model.addAttribute("otrosSocios", sociosMayores);
+                    return "socios/confirmar-borrado";
+                }
+                
+                // Asignar nuevo titular
+                nuevoTitular.setEsTitular(true);
+                repo.updateSocio(nuevoTitular);
+                
+                // Borrar de tabla PATRON si tiene título
                 if (socio.isTituloPatron()) {
                     patronRepo.deletePatron(dni);
                 }
@@ -555,6 +650,7 @@ public class SociosController {
                 // Finalmente, borrar al socio
                 int rows = repo.deleteSocio(dni);
                 if (rows > 0) {
+                    actualizarPrecioInscripcion(socio.getInscripcionId());
                     return "redirect:/socios";
                 } else {
                     model.addAttribute("error", "No se pudo borrar el socio.");
@@ -562,9 +658,21 @@ public class SociosController {
                 }
             }
             
-            return "redirect:/socios";
+            if (socio.isTituloPatron()) {
+                patronRepo.deletePatron(dni);
+            }
+            int rows = repo.deleteSocio(dni);
+            if (rows > 0) {
+                actualizarPrecioInscripcion(socio.getInscripcionId());
+                return "redirect:/socios";
+            } else {
+                model.addAttribute("error", "No se pudo borrar el socio.");
+                return "error";
+            }
+            
         } catch (Exception ex) {
             model.addAttribute("error", "Error al borrar socio: " + ex.getMessage());
+            ex.printStackTrace();
             return "error";
         }
     }
@@ -622,6 +730,63 @@ public class SociosController {
         } catch (Exception ex) {
             model.addAttribute("error", "Error al convertir inscripción: " + ex.getMessage());
             return "error";
+        }
+    }
+
+    /**
+     * Actualiza el precio de una inscripción según sus miembros.
+     * Política de precios:
+     * - Primer adulto (titular): 300€
+     * - Segundo adulto o siguientes: 250€ cada uno
+     * - Menores de edad: 100€ cada uno
+     */
+    private void actualizarPrecioInscripcion(int inscripcionId) {
+        try {
+            Inscripcion inscripcion = repo.findInscripcionById(inscripcionId);
+            if (inscripcion == null) {
+                return;
+            }
+            
+            List<Socio> socios = repo.findSociosByInscripcion(inscripcionId);
+            if (socios.isEmpty()) {
+                return;
+            }
+            
+            float precioTotal = 0;
+            int numAdultos = 0;
+            int numMenores = 0;
+            
+            LocalDate hace18Anos = LocalDate.now().minusYears(18);
+            
+            for (Socio socio : socios) {
+                boolean esMenor = socio.getFechaNacimiento().isAfter(hace18Anos);
+                
+                if (esMenor) {
+                    numMenores++;
+                } else {
+                    numAdultos++;
+                }
+            }
+            
+            // Calculate price
+            if (numAdultos > 0) {
+                // First adult: 300€
+                precioTotal += 300;
+                // Additional adults: 250€ each
+                if (numAdultos > 1) {
+                    precioTotal += (numAdultos - 1) * 250;
+                }
+            }
+            
+            // Minors: 100€ each
+            precioTotal += numMenores * 100;
+            
+            inscripcion.setCuota(precioTotal);
+            repo.updateInscripcion(inscripcion);
+            
+        } catch (Exception e) {
+            System.err.println("Error al actualizar precio de inscripción: " + e.getMessage());
+            e.printStackTrace();
         }
     }
 }

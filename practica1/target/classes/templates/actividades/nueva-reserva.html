@@ -6,14 +6,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Reservar Actividad - Club Náutico</title>
     <link rel="stylesheet" th:href="@{/css/styles.css}">
-    <style>
-        .form-group { margin-bottom: 1rem; }
-        .form-group label { display: block; margin-bottom: 0.5rem; font-weight: bold; }
-        .form-group input, .form-group textarea, .form-group select { width: 100%; padding: 0.5rem; border: 1px solid #ccc; border-radius: 4px; }
-        .error-message { color: #e74c3c; margin-top: 0.5rem; display: none; }
-        .success-message { color: #27ae60; margin-top: 0.5rem; display: none; }
-        .loading { display: none; }
-    </style>
 </head>
 <body>
     <header>
@@ -30,19 +22,15 @@
         <h1 class="mt-3 mb-3">Reservar Nueva Actividad</h1>
         <p class="text-light" style="color: #7f8c8d;">Precio: 40€ por persona</p>
 
-        <form id="reservaForm" class="mt-3">
+        <form th:action="@{/api/actividades/reservar}" method="post" class="mt-3">
             <div class="form-row">
                 <div class="form-group">
                     <label for="dniSocio">DNI del Socio *</label>
                     <input type="text" id="dniSocio" name="dniSocio" placeholder="Ej: 12345678A" required/>
-                    <div class="error-message" id="errorDni"></div>
                 </div>
                 <div class="form-group">
                     <label for="matricula">Matrícula de la Embarcación (con Patrón) *</label>
-                    <select id="matricula" name="matricula" required>
-                        <option value="">-- Selecciona una embarcación --</option>
-                    </select>
-                    <div class="error-message" id="errorMatricula"></div>
+                    <input type="text" id="matricula" name="matricula" placeholder="Ej: MAR-2025-001" required/>
                 </div>
             </div>
 
@@ -50,19 +38,16 @@
                 <div class="form-group">
                     <label for="fecha">Fecha de la Actividad *</label>
                     <input type="date" id="fecha" name="fecha" required/>
-                    <div class="error-message" id="errorFecha"></div>
                 </div>
                 <div class="form-group">
                     <label for="numPlazas">Número de Plazas *</label>
-                    <input type="number" id="numPlazas" name="numPlazas" min="1" max="20" required/>
-                    <div class="error-message" id="errorPlazas"></div>
+                    <input type="number" id="numPlazas" name="numPlazas" min="1" required/>
                 </div>
             </div>
 
             <div class="form-group">
                 <label for="proposito">Propósito de la Actividad *</label>
                 <textarea id="proposito" name="proposito" placeholder="Ej: Visita a la isla de Tabarca, Comida en alta mar, etc." required></textarea>
-                <div class="error-message" id="errorProposito"></div>
             </div>
 
             <div class="alert alert-info mt-3">
@@ -72,19 +57,11 @@
                     <li>El patrón (empleado) navegará la embarcación</li>
                     <li>Precio fijo de 40€ por persona</li>
                     <li>Actividades de un único día</li>
-                    <li>Debe ser mayor de edad para reservar</li>
                 </ul>
             </div>
 
-            <div id="precioTotal" style="font-size: 1.2rem; font-weight: bold; margin: 1rem 0; display: none;">
-                Precio Total: <span id="precioTotalValue">0</span>€
-            </div>
-
-            <div class="error-message" id="errorGeneral" style="display: none; background: #ffe6e6; padding: 1rem; border-radius: 4px; margin: 1rem 0;"></div>
-            <div class="success-message" id="successMessage" style="display: none; background: #e6ffe6; padding: 1rem; border-radius: 4px; margin: 1rem 0;"></div>
-
             <div class="btn-group">
-                <button type="submit" class="btn btn-primary" id="btnSubmit">✓ Reservar Actividad</button>
+                <button type="submit" class="btn btn-primary">✓ Reservar Actividad</button>
                 <a th:href="@{/actividades}" class="btn btn-secondary">← Cancelar</a>
             </div>
         </form>
@@ -93,90 +70,5 @@
     <footer>
         <p>&copy; 2025 Club Náutico - Gestión de Embarcaciones</p>
     </footer>
-
-    <script>
-        document.getElementById('fecha').addEventListener('change', cargarEmbarcacionesDisponibles);
-        document.getElementById('numPlazas').addEventListener('change', actualizarPrecio);
-        document.getElementById('reservaForm').addEventListener('submit', enviarReserva);
-
-        function cargarEmbarcacionesDisponibles() {
-            const fecha = document.getElementById('fecha').value;
-            if (!fecha) return;
-
-            fetch('/actividades/api/embarcaciones-disponibles', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ fecha: fecha })
-            })
-            .then(r => r.json())
-            .then(embarcaciones => {
-                const select = document.getElementById('matricula');
-                select.innerHTML = '<option value="">-- Selecciona una embarcación --</option>';
-                embarcaciones.forEach(e => {
-                    const option = document.createElement('option');
-                    option.value = e.matricula;
-                    option.textContent = `${e.nombre} (${e.matricula}) - ${e.plazas} plazas`;
-                    select.appendChild(option);
-                });
-            })
-            .catch(e => console.error('Error cargando embarcaciones:', e));
-        }
-
-        function actualizarPrecio() {
-            const plazas = parseInt(document.getElementById('numPlazas').value) || 0;
-            if (plazas > 0) {
-                const total = plazas * 40;
-                document.getElementById('precioTotalValue').textContent = total;
-                document.getElementById('precioTotal').style.display = 'block';
-            } else {
-                document.getElementById('precioTotal').style.display = 'none';
-            }
-        }
-
-        function enviarReserva(e) {
-            e.preventDefault();
-            
-            document.getElementById('errorGeneral').style.display = 'none';
-            document.getElementById('successMessage').style.display = 'none';
-            
-            const formData = {
-                dniSocio: document.getElementById('dniSocio').value,
-                matricula: document.getElementById('matricula').value,
-                fecha: document.getElementById('fecha').value,
-                numPlazas: parseInt(document.getElementById('numPlazas').value),
-                proposito: document.getElementById('proposito').value
-            };
-
-            document.getElementById('btnSubmit').disabled = true;
-            document.getElementById('btnSubmit').textContent = 'Procesando...';
-
-            fetch('/actividades/api/actividades/reservar', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(formData)
-            })
-            .then(r => r.json())
-            .then(data => {
-                if (data.success) {
-                    document.getElementById('successMessage').textContent = data.mensaje + ' (ID: ' + data.reservaId + ')';
-                    document.getElementById('successMessage').style.display = 'block';
-                    setTimeout(() => {
-                        window.location.href = '/actividades';
-                    }, 2000);
-                } else {
-                    document.getElementById('errorGeneral').textContent = data.error;
-                    document.getElementById('errorGeneral').style.display = 'block';
-                    document.getElementById('btnSubmit').disabled = false;
-                    document.getElementById('btnSubmit').textContent = '✓ Reservar Actividad';
-                }
-            })
-            .catch(e => {
-                document.getElementById('errorGeneral').textContent = 'Error: ' + e.message;
-                document.getElementById('errorGeneral').style.display = 'block';
-                document.getElementById('btnSubmit').disabled = false;
-                document.getElementById('btnSubmit').textContent = '✓ Reservar Actividad';
-            });
-        }
-    </script>
 </body>
 </html>

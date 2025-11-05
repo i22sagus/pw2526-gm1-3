@@ -62,7 +62,7 @@ public class PatronRepository {
     // UPDATE
     // -----------------------------------
     public int updatePatron(Patron patron) {
-        String sql = "UPDATE Patron SET nombre = ?, apellidos = ?, fecha_nacimiento = ?, fecha_titulo = ?, tipo = ? WHERE dni_patron = ?";
+        String sql = "UPDATE PATRON SET nombre = ?, apellidos = ?, fecha_nacimiento = ?, fecha_titulo = ?, tipo = ? WHERE dni_patron = ?";
         return jdbcTemplate.update(sql,
                 patron.getNombre(),
                 patron.getApellidos(),
