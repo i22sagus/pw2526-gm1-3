@@ -46,7 +46,8 @@
                         <td th:text="${patron.nombre}">---</td>
                         <td th:text="${patron.apellidos}">---</td>
                         <td th:text="${patron.fechaNacimiento}">---</td>
-                        <td th:text="${patron.fechaExpedicionTitulo}">---</td>
+                        <!-- Corregido de fechaExpedicionTitulo a fechaTitulo para coincidir con el getter del modelo -->
+                        <td th:text="${patron.fechaTitulo}">---</td>
                         <td>
                             <span th:if="${patron.tipo == 'socio'}" 
                                   style="background: #0066cc; color: white; padding: 0.25rem 0.5rem; border-radius: 4px;">
