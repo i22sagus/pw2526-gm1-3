@@ -19,7 +19,8 @@
     </header>
 
     <main class="container">
-        <h1 class="mt-3 mb-3">Alquileres de Embarcaciones</h1>
+        <!-- Actualizado título para indicar que son alquileres futuros -->
+        <h1 class="mt-3 mb-3">Alquileres Futuros</h1>
         
         <div class="btn-group mb-3">
             <a th:href="@{/alquileres/buscar-disponibles}" class="btn btn-primary">🔍 Buscar Disponibles</a>
@@ -42,14 +43,11 @@
                 </thead>
                 <tbody>
                     <tr th:each="alq : ${alquileres}">
-                        <!-- Corregido de id a alquilerId -->
                         <td th:text="${alq.alquilerId}">---</td>
-                        <!-- Corregido de dniSocio a inscripcionId -->
                         <td th:text="${alq.inscripcionId}">---</td>
                         <td th:text="${alq.matricula}">---</td>
                         <td th:text="${alq.fechaInicio}">---</td>
                         <td th:text="${alq.fechaFin}">---</td>
-                        <!-- Corregido de numPlazas a plazas -->
                         <td th:text="${alq.plazas}">---</td>
                         <td th:text="'€' + ${alq.precioTotal}">---</td>
                     </tr>
@@ -57,8 +55,9 @@
             </table>
         </div>
 
+        <!-- Actualizado mensaje cuando no hay alquileres -->
         <div th:unless="${alquileres != null && alquileres.size() > 0}" class="alert alert-info mt-3">
-            No hay alquileres registrados aún.
+            No hay alquileres futuros registrados.
         </div>
     </main>
 

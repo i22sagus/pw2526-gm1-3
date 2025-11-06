@@ -1,21 +1,23 @@
 package gm1_3.es.uco.pw.practica1.controller;
 
 import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
-import org.springframework.web.bind.annotation.RestController;
 
 import gm1_3.es.uco.pw.practica1.model.domain.Alquiler;
 import gm1_3.es.uco.pw.practica1.model.domain.Embarcacion;
+import gm1_3.es.uco.pw.practica1.model.domain.Socio;
 import gm1_3.es.uco.pw.practica1.model.repository.EmbarcacionAlquilerReservaRepository;
 import gm1_3.es.uco.pw.practica1.model.repository.SocioInscripcionRepository;
 
@@ -42,8 +44,14 @@ public class AlquileresController {
      */
     @GetMapping
     public String listarAlquileres(Model model) {
-        List<Alquiler> alquileres = alquilerRepo.findAllAlquileres();
-        model.addAttribute("alquileres", alquileres);
+        List<Alquiler> todosAlquileres = alquilerRepo.findAllAlquileres();
+        LocalDate hoy = LocalDate.now();
+        
+        List<Alquiler> alquileresFuturos = todosAlquileres.stream()
+            .filter(alq -> alq.getFechaInicio() != null && !alq.getFechaInicio().isBefore(hoy))
+            .toList();
+        
+        model.addAttribute("alquileres", alquileresFuturos);
         return "alquileres/list";
     }
 
@@ -102,47 +110,135 @@ public class AlquileresController {
      * @return Vista del formulario
      */
     @GetMapping("/nueva-reserva")
-    public String mostrarFormularioNuevaReserva() {
+    public String mostrarFormularioNuevaReserva(Model model) {
+        List<Socio> sociosPatrones = socioRepo.findAllSocios().stream()
+            .filter(Socio::isTituloPatron)
+            .toList();
+        
+        List<Embarcacion> embarcaciones = alquilerRepo.findAllEmbarcaciones();
+        
+        model.addAttribute("sociosPatrones", sociosPatrones);
+        model.addAttribute("embarcaciones", embarcaciones);
+        
         return "alquileres/nueva-reserva";
-    }
-
-    /**
-     * REST endpoint para buscar embarcaciones por fechas.
-     * @param desde Fecha de inicio
-     * @param hasta Fecha de fin
-     * @return Lista de embarcaciones disponibles en formato JSON
-     */
-    @GetMapping("/api/alquileres/buscar-por-fecha")
-    @ResponseBody
-    public ResponseEntity<?> buscarEmbarcacionPorFecha(@RequestParam String desde, @RequestParam String hasta) {
-        // TODO: implementar lógica
-        return ResponseEntity.ok("Endpoint buscarEmbarcacionPorFecha (implementar con repositorio)");
     }
 
     /**
      * REST endpoint para crear nuevo alquiler.
      * Valida disponibilidad, capacidad y fechas
      */
-    @PostMapping("/api/alquileres/alquilar")
-    @ResponseBody
-    public ResponseEntity<?> alquilarEmbarcacion(@RequestBody Object payload) {
-        // TODO: implementar lógica completa
-        // Validaciones:
-        // - Socio debe tener título de patrón
-        // - Embarcación debe estar disponible
-        // - Capacidad suficiente
-        // - Restricciones de fechas según temporada
-        return ResponseEntity.ok("Endpoint alquilarEmbarcacion (implementar con repositorio)");
-    }
-
-    /**
-     * REST endpoint para listar alquileres.
-     * @return Lista de alquileres en formato JSON
-     */
-    @GetMapping("/api/alquileres/listar")
-    @ResponseBody
-    public ResponseEntity<?> listarAlquileres() {
-        // TODO: implementar lógica
-        return ResponseEntity.ok("Endpoint listarAlquileres (implementar con repositorio)");
+    @PostMapping("/alquilar")
+    public String alquilarEmbarcacion(
+            @RequestParam String dniSocio,
+            @RequestParam String matricula,
+            @RequestParam String fechaInicio,
+            @RequestParam String fechaFin,
+            @RequestParam int numPlazas,
+            Model model
+    ) {
+        try {
+            
+            // 1. Validar que el socio existe y tiene título de patrón
+            Socio socio = socioRepo.findSocioByDni(dniSocio);
+            if (socio == null) {
+                model.addAttribute("error", "No se encontró el socio con DNI: " + dniSocio);
+                return mostrarFormularioNuevaReserva(model);
+            }
+            
+            if (!socio.isTituloPatron()) {
+                model.addAttribute("error", "El socio debe tener título de patrón para alquilar una embarcación");
+                return mostrarFormularioNuevaReserva(model);
+            }
+            
+            // 2. Validar que la embarcación existe
+            Embarcacion embarcacion = alquilerRepo.findEmbarcacionByMatricula(matricula);
+            if (embarcacion == null) {
+                model.addAttribute("error", "No se encontró la embarcación con matrícula: " + matricula);
+                return mostrarFormularioNuevaReserva(model);
+            }
+            
+            // 3. Validar fechas
+            LocalDate inicio = LocalDate.parse(fechaInicio);
+            LocalDate fin = LocalDate.parse(fechaFin);
+            
+            if (fin.isBefore(inicio)) {
+                model.addAttribute("error", "La fecha de fin debe ser posterior a la fecha de inicio");
+                return mostrarFormularioNuevaReserva(model);
+            }
+            
+            if (inicio.isBefore(LocalDate.now())) {
+                model.addAttribute("error", "La fecha de inicio no puede ser anterior a hoy");
+                return mostrarFormularioNuevaReserva(model);
+            }
+            
+            // 4. Validar restricciones de temporada
+            long dias = ChronoUnit.DAYS.between(inicio, fin) + 1; // +1 para incluir ambos días
+            int mesInicio = inicio.getMonthValue();
+            
+            // Temporada baja: octubre (10) a abril (4)
+            // Temporada alta: mayo (5) a septiembre (9)
+            boolean esTemporadaBaja = (mesInicio >= 10 || mesInicio <= 4);
+            
+            if (esTemporadaBaja) {
+                // Octubre a Abril: máximo 3 días
+                if (dias > 3) {
+                    model.addAttribute("error", "En temporada baja (octubre-abril) solo se puede alquilar por máximo 3 días. Días solicitados: " + dias);
+                    return mostrarFormularioNuevaReserva(model);
+                }
+            } else {
+                // Mayo a Septiembre: 1 o 2 semanas (7 o 14 días)
+                if (dias != 7 && dias != 14) {
+                    model.addAttribute("error", "En temporada alta (mayo-septiembre) solo se puede alquilar por 1 semana (7 días) o 2 semanas (14 días). Días solicitados: " + dias);
+                    return mostrarFormularioNuevaReserva(model);
+                }
+            }
+            
+            // 5. Validar disponibilidad de la embarcación
+            List<Alquiler> alquileresExistentes = alquilerRepo.findAllAlquileres();
+            boolean estaDisponible = alquileresExistentes.stream()
+                .noneMatch(alq -> alq.getMatricula().equals(matricula) &&
+                    !(fin.isBefore(alq.getFechaInicio()) || inicio.isAfter(alq.getFechaFin())));
+            
+            if (!estaDisponible) {
+                model.addAttribute("error", "La embarcación no está disponible en las fechas seleccionadas");
+                return mostrarFormularioNuevaReserva(model);
+            }
+            
+            // 6. Validar capacidad (el socio titular navega, no cuenta el patrón empleado)
+            // Por lo tanto, las plazas disponibles son las de la embarcación
+            if (numPlazas < 1 || numPlazas > embarcacion.getPlazas()) {
+                model.addAttribute("error", "El número de plazas debe estar entre 1 y " + embarcacion.getPlazas() + " (capacidad de la embarcación)");
+                return mostrarFormularioNuevaReserva(model);
+            }
+            
+            // 7. Calcular precio total (20€ por persona al día)
+            float precioTotal = numPlazas * dias * 20.0f;
+            
+            // 8. Generar ID único para el alquiler
+            int nuevoId = alquileresExistentes.stream()
+                .mapToInt(Alquiler::getAlquilerId)
+                .max()
+                .orElse(0) + 1;
+            
+            // 9. Crear y guardar el alquiler
+            Alquiler nuevoAlquiler = new Alquiler(
+                nuevoId,
+                socio.getInscripcionId(),
+                matricula,
+                inicio,
+                fin,
+                numPlazas,
+                precioTotal
+            );
+            
+            alquilerRepo.addAlquiler(nuevoAlquiler);
+            
+            model.addAttribute("success", "Alquiler realizado con éxito. Precio total: €" + precioTotal);
+            return "redirect:/alquileres";
+            
+        } catch (Exception e) {
+            model.addAttribute("error", "Error al procesar el alquiler: " + e.getMessage());
+            return mostrarFormularioNuevaReserva(model);
+        }
     }
 }
