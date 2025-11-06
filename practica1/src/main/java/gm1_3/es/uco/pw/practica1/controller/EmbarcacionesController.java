@@ -101,9 +101,6 @@ public class EmbarcacionesController {
         return "embarcaciones/asignar-patron";
     }
 
-
-
-
     /**
      * Agregar REST endpoints para API
      */
@@ -137,16 +134,27 @@ public class EmbarcacionesController {
         nueva.setEslora(eslora);
         nueva.setManga(manga);
         nueva.setCalado(calado);
-        nueva.setPatronId(null);
-
-        int filas = embarcRepo.addEmbarcacion(nueva);
-        if (filas > 0) {
-            return ResponseEntity.ok("✅ Embarcación registrada correctamente.");
+        
+        Patron patronDisponible = patronRepo.findAvailablePatron();
+        if (patronDisponible != null) {
+            nueva.setPatronId(patronDisponible.getDniPatron());
+            int filas = embarcRepo.addEmbarcacion(nueva);
+            if (filas > 0) {
+                return ResponseEntity.ok("✅ Embarcación registrada correctamente. " +
+                        "Patrón asignado: " + patronDisponible.getNombre() + " " + patronDisponible.getApellidos());
+            }
         } else {
-            return ResponseEntity.internalServerError().body("Error al registrar en la base de datos.");
+            // Si no hay patrón disponible, crear la embarcación sin patrón
+            nueva.setPatronId(null);
+            int filas = embarcRepo.addEmbarcacion(nueva);
+            if (filas > 0) {
+                return ResponseEntity.ok("✅ Embarcación registrada correctamente. " +
+                        "⚠️ No hay patrón disponible en este momento.");
+            }
         }
+        
+        return ResponseEntity.internalServerError().body("Error al registrar en la base de datos.");
     }
-
 
     @PostMapping("/api/embarcaciones/patron/alta")
     public ResponseEntity<?> darAltaPatron(@RequestBody Object payload) {

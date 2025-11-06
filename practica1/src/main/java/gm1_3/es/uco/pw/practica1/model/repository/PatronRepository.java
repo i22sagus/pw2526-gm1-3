@@ -58,6 +58,32 @@ public class PatronRepository {
         }
     }
 
+    public List<Patron> findPatronesByTipo(String tipo) {
+        String sql = "SELECT * FROM PATRON WHERE tipo = ?";
+        try {
+            return jdbcTemplate.query(sql, new PatronRowMapper(), tipo);
+        } catch (DataAccessException e) {
+            e.printStackTrace();
+            return List.of();
+        }
+    }
+
+    public Patron findAvailablePatron() {
+        // Obtiene patrones de tipo "empleado" que NO tienen embarcación asignada
+        String sql = "SELECT p.* FROM PATRON p " +
+                     "WHERE p.tipo = 'empleado' " +
+                     "AND p.dni_patron NOT IN (SELECT patron_id FROM EMBARCACION WHERE patron_id IS NOT NULL) " +
+                     "LIMIT 1";
+        try {
+            return jdbcTemplate.queryForObject(sql, new PatronRowMapper());
+        } catch (EmptyResultDataAccessException e) {
+            return null;
+        } catch (DataAccessException e) {
+            e.printStackTrace();
+            return null;
+        }
+    }
+
     // -----------------------------------
     // UPDATE
     // -----------------------------------
@@ -101,7 +127,5 @@ public class PatronRepository {
 
             return patron;
         }
-
-
     }
 }
