@@ -61,26 +61,24 @@ public class EmbarcacionesController {
      * @param model Modelo para pasar datos a la vista
      * @return Vista de filtrado
      */
-    @GetMapping("/filtrar-tipo")
-    public String mostrarFiltroTipo(Model model) {
-        return "embarcaciones/filtrar-tipo";
-    }
-
     /**
      * Agregar endpoint para filtrar por tipo
      */
-    @GetMapping("/filtrar-tipo-resultados")
-    public String filtrarPorTipo(@RequestParam String tipo, Model model) {
-        try {
-            List<Embarcacion> resultados = embarcRepo.findAllEmbarcaciones().stream()
-                .filter(e -> e.getTipo().equalsIgnoreCase(tipo))
-                .toList();
+    @GetMapping("/filtrar-tipo")
+    public String filtrarPorTipo(@RequestParam(required = false) String tipo, Model model) {
+        List<Embarcacion> todas = embarcRepo.findAllEmbarcaciones();
+        if (todas == null) todas = List.of(); 
+
+        if (tipo != null && !tipo.isEmpty()) {
+            List<Embarcacion> resultados = todas.stream()
+                    .filter(e -> tipo.equalsIgnoreCase(e.getTipo()))
+                    .toList();
             model.addAttribute("resultados", resultados);
-        } catch (Exception e) {
-            model.addAttribute("error", "Error al filtrar embarcaciones: " + e.getMessage());
         }
         return "embarcaciones/filtrar-tipo";
     }
+
+
 
     /**
      * Mostrar vista para asignar patrón a embarcación.
