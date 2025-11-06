@@ -103,14 +103,52 @@ public class EmbarcacionesController {
         return "embarcaciones/asignar-patron";
     }
 
+
+
+
     /**
      * Agregar REST endpoints para API
      */
-    @PostMapping("/api/embarcaciones/alta")
-    public ResponseEntity<?> darAltaEmbarcacion(@RequestBody Object payload) {
-        // TODO: implementar lógica
-        return ResponseEntity.ok("Endpoint darAltaEmbarcacion (implementar con repositorio)");
+
+    @PostMapping("/alta")
+    @ResponseBody
+    public ResponseEntity<?> darAltaEmbarcacion(
+            @RequestParam String matricula,
+            @RequestParam String nombre,
+            @RequestParam String tipo,
+            @RequestParam int plazas,
+            @RequestParam float eslora,
+            @RequestParam float manga,
+            @RequestParam float calado) {
+
+        // Validar unicidad
+        var existente = embarcRepo.findEmbarcacionByMatricula(matricula);
+        boolean nombreExistente = embarcRepo.findAllEmbarcaciones().stream()
+                .anyMatch(e -> e.getNombre().equalsIgnoreCase(nombre));
+
+        if (existente != null || nombreExistente) {
+            return ResponseEntity.badRequest().body("❌ Matrícula o nombre ya registrados.");
+        }
+
+        // Crear e insertar
+        var nueva = new Embarcacion();
+        nueva.setMatricula(matricula);
+        nueva.setNombre(nombre);
+        nueva.setTipo(tipo);
+        nueva.setPlazas(plazas);
+        nueva.setEslora(eslora);
+        nueva.setManga(manga);
+        nueva.setCalado(calado);
+        nueva.setPatronId(null);
+
+        int filas = embarcRepo.addEmbarcacion(nueva);
+        if (filas > 0) {
+            return ResponseEntity.ok("✅ Embarcación registrada correctamente.");
+        } else {
+            return ResponseEntity.internalServerError().body("Error al registrar en la base de datos.");
+        }
     }
+
 
     @PostMapping("/api/embarcaciones/patron/alta")
     public ResponseEntity<?> darAltaPatron(@RequestBody Object payload) {
