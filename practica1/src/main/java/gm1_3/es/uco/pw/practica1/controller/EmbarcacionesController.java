@@ -78,8 +78,6 @@ public class EmbarcacionesController {
         return "embarcaciones/filtrar-tipo";
     }
 
-
-
     /**
      * Mostrar vista para asignar patrón a embarcación.
      * @param matricula Matrícula de la embarcación
@@ -95,8 +93,8 @@ public class EmbarcacionesController {
         }
         model.addAttribute("embarcacion", emb);
         
-        List<Patron> patrones = patronRepo.findAll();
-        model.addAttribute("patrones", patrones);
+        List<Patron> patronesDisponibles = patronRepo.findAvailablePatrones();
+        model.addAttribute("patrones", patronesDisponibles);
         
         return "embarcaciones/asignar-patron";
     }
@@ -163,9 +161,44 @@ public class EmbarcacionesController {
     }
 
     @PostMapping("/api/embarcaciones/asociar-patron")
-    public ResponseEntity<?> asociarPatron(@RequestParam String matricula, @RequestParam String dniPatron) {
-        // TODO: implementar lógica
-        return ResponseEntity.ok("Endpoint asociarPatron (implementar con repositorio)");
+    @ResponseBody
+    public String asociarPatron(@RequestParam String matricula, @RequestParam String dniPatron) {
+        System.out.println("[v0] asociarPatron called - matricula: " + matricula + ", dniPatron: " + dniPatron);
+        
+        Embarcacion emb = embarcRepo.findEmbarcacionByMatricula(matricula);
+        if (emb == null) {
+            System.out.println("[v0] Embarcación no encontrada");
+            return "❌ Embarcación no encontrada: " + matricula;
+        }
+        System.out.println("[v0] Embarcación encontrada: " + emb.getNombre());
+        
+        Patron patron = patronRepo.findByDniPatron(dniPatron);
+        if (patron == null) {
+            System.out.println("[v0] Patrón no encontrado");
+            return "❌ Patrón no encontrado con DNI: " + dniPatron;
+        }
+        System.out.println("[v0] Patrón encontrado: " + patron.getNombre());
+        
+        Embarcacion embarcacionActual = embarcRepo.findEmbarcacionByPatron(dniPatron);
+        if (embarcacionActual != null && !embarcacionActual.getMatricula().equals(matricula)) {
+            System.out.println("[v0] Patrón ya asignado a otra embarcación");
+            return "❌ Este patrón ya está asignado a otra embarcación: " + embarcacionActual.getMatricula();
+        }
+        
+        emb.setPatronId(dniPatron);
+        System.out.println("[v0] About to update embarcacion - patronId: " + emb.getPatronId() + ", matricula: " + emb.getMatricula());
+        
+        int filas = embarcRepo.updateEmbarcacion(emb);
+        System.out.println("[v0] Update result - rows affected: " + filas);
+        
+        if (filas > 0) {
+            String mensaje = "✅ Patrón asignado correctamente: " + patron.getNombre() + " " + patron.getApellidos();
+            System.out.println("[v0] Success: " + mensaje);
+            return mensaje;
+        } else {
+            System.out.println("[v0] Error: Update returned 0 rows");
+            return "❌ Error al asignar el patrón.";
+        }
     }
 
     @GetMapping("/api/embarcaciones/tipo/{tipo}")

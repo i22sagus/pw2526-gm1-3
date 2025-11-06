@@ -41,6 +41,15 @@ public class EmbarcacionAlquilerReservaRepository {
         }
     }
 
+    public Embarcacion findEmbarcacionByPatron(String dniPatron) {
+        String sql = "SELECT * FROM EMBARCACION WHERE patron_id = ?";
+        try {
+            return jdbcTemplate.queryForObject(sql, new EmbarcacionRowMapper(), dniPatron);
+        } catch (EmptyResultDataAccessException e) {
+            return null;
+        }
+    }
+
     public int addEmbarcacion(Embarcacion embarcacion) {
         String sql = "INSERT INTO EMBARCACION (matricula, tipo, nombre, plazas, eslora, manga, calado, patron_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
         return jdbcTemplate.update(sql,
@@ -55,7 +64,7 @@ public class EmbarcacionAlquilerReservaRepository {
     }
 
     public int updateEmbarcacion(Embarcacion embarcacion) {
-        String sql = "UPDATE Embarcacion SET tipo = ?, nombre = ?, plazas = ?, eslora = ?, manga = ?, calado = ?, patron_id = ? WHERE matricula = ?";
+        String sql = "UPDATE EMBARCACION SET tipo = ?, nombre = ?, plazas = ?, eslora = ?, manga = ?, calado = ?, patron_id = ? WHERE matricula = ?";
         return jdbcTemplate.update(sql,
                 embarcacion.getTipo(),
                 embarcacion.getNombre(),

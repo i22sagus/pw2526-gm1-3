@@ -58,6 +58,10 @@ public class PatronRepository {
         }
     }
 
+    public Patron findByDniPatron(String dniPatron) {
+        return findByDni(dniPatron);
+    }
+
     public List<Patron> findPatronesByTipo(String tipo) {
         String sql = "SELECT * FROM PATRON WHERE tipo = ?";
         try {
@@ -81,6 +85,18 @@ public class PatronRepository {
         } catch (DataAccessException e) {
             e.printStackTrace();
             return null;
+        }
+    }
+
+    public List<Patron> findAvailablePatrones() {
+        String sql = "SELECT p.* FROM PATRON p " +
+                     "WHERE p.tipo = 'empleado' " +
+                     "AND p.dni_patron NOT IN (SELECT patron_id FROM EMBARCACION WHERE patron_id IS NOT NULL)";
+        try {
+            return jdbcTemplate.query(sql, new PatronRowMapper());
+        } catch (DataAccessException e) {
+            e.printStackTrace();
+            return List.of();
         }
     }
 
@@ -111,7 +127,6 @@ public class PatronRepository {
     // -----------------------------------
     private static class PatronRowMapper implements RowMapper<Patron> {
         @Override
-
         public Patron mapRow(@NonNull ResultSet rs, int rowNum) throws SQLException {
             Patron patron = new Patron();
             patron.setDniPatron(rs.getString("dni_patron"));
