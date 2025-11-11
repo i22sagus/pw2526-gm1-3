@@ -31,34 +31,6 @@
             <p>Sistema de gestión integral para socios, embarcaciones y actividades</p>
         </div>
 
-        <!-- Dashboard with statistics -->
-        <div class="details-grid mb-3">
-            <div class="detail-item">
-                <span class="detail-label">Total de Socios</span>
-                <span class="detail-value" style="font-size: 1.8rem; color: #0066cc;" th:text="${numSocios}">0</span>
-            </div>
-            <div class="detail-item">
-                <span class="detail-label">Total de Inscripciones</span>
-                <span class="detail-value" style="font-size: 1.8rem; color: #ff6b35;" th:text="${numInscripciones}">0</span>
-            </div>
-            <div class="detail-item">
-                <span class="detail-label">Total de Patrones</span>
-                <span class="detail-value" style="font-size: 1.8rem; color: #28a745;" th:text="${numPatrones}">0</span>
-            </div>
-            <div class="detail-item">
-                <span class="detail-label">Total de Embarcaciones</span>
-                <span class="detail-value" style="font-size: 1.8rem; color: #6f42c1;" th:text="${numEmbarcaciones}">0</span>
-            </div>
-            <div class="detail-item">
-                <span class="detail-label">Total de Alquileres</span>
-                <span class="detail-value" style="font-size: 1.8rem; color: #fd7e14;" th:text="${numAlquileres}">0</span>
-            </div>
-            <div class="detail-item">
-                <span class="detail-label">Total de Actividades</span>
-                <span class="detail-value" style="font-size: 1.8rem; color: #20c997;" th:text="${numActividades}">0</span>
-            </div>
-        </div>
-
         <!-- Added main navigation cards -->
         <h2 style="color: #003d6b; margin: 2rem 0 1rem 0;">Gestión Principal</h2>
         <div class="cards-grid">
@@ -98,6 +70,35 @@
                 <p>Organizar eventos y reservar embarcaciones con patrón incluido.</p>
                 <span class="btn btn-primary">Gestionar Actividades →</span>
             </a>
+        </div>
+
+        <!-- Dashboard with statistics -->
+        <h2 style="color: #003d6b; margin: 2rem 0 1rem 0;">Resumen de Datos</h2>
+        <div class="details-grid mb-3">
+            <div class="detail-item">
+                <span class="detail-label">Total de Socios</span>
+                <span class="detail-value" style="font-size: 1.8rem; color: #0066cc;" th:text="${numSocios}">0</span>
+            </div>
+            <div class="detail-item">
+                <span class="detail-label">Total de Inscripciones</span>
+                <span class="detail-value" style="font-size: 1.8rem; color: #ff6b35;" th:text="${numInscripciones}">0</span>
+            </div>
+            <div class="detail-item">
+                <span class="detail-label">Total de Patrones</span>
+                <span class="detail-value" style="font-size: 1.8rem; color: #28a745;" th:text="${numPatrones}">0</span>
+            </div>
+            <div class="detail-item">
+                <span class="detail-label">Total de Embarcaciones</span>
+                <span class="detail-value" style="font-size: 1.8rem; color: #6f42c1;" th:text="${numEmbarcaciones}">0</span>
+            </div>
+            <div class="detail-item">
+                <span class="detail-label">Total de Alquileres</span>
+                <span class="detail-value" style="font-size: 1.8rem; color: #fd7e14;" th:text="${numAlquileres}">0</span>
+            </div>
+            <div class="detail-item">
+                <span class="detail-label">Total de Actividades</span>
+                <span class="detail-value" style="font-size: 1.8rem; color: #20c997;" th:text="${numActividades}">0</span>
+            </div>
         </div>
     </main>
 
