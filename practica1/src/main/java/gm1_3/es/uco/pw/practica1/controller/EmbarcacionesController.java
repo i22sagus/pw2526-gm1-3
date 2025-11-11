@@ -104,26 +104,26 @@ public class EmbarcacionesController {
      */
 
     @PostMapping("/alta")
-    public String darAltaEmbarcacion(
+    @ResponseBody
+    public ResponseEntity<?> darAltaEmbarcacion(
             @RequestParam String matricula,
             @RequestParam String nombre,
             @RequestParam String tipo,
             @RequestParam int plazas,
             @RequestParam float eslora,
             @RequestParam float manga,
-            @RequestParam float calado,
-            Model model,
-            org.springframework.web.servlet.mvc.support.RedirectAttributes redirectAttributes) {
+            @RequestParam float calado) {
 
+        // Validar unicidad
         var existente = embarcRepo.findEmbarcacionByMatricula(matricula);
         boolean nombreExistente = embarcRepo.findAllEmbarcaciones().stream()
                 .anyMatch(e -> e.getNombre().equalsIgnoreCase(nombre));
 
         if (existente != null || nombreExistente) {
-            redirectAttributes.addFlashAttribute("mensajeError", "❌ Matrícula o nombre ya registrados.");
-            return "redirect:/embarcaciones/nueva";
+            return ResponseEntity.badRequest().body("❌ Matrícula o nombre ya registrados.");
         }
 
+        // Crear e insertar
         var nueva = new Embarcacion();
         nueva.setMatricula(matricula);
         nueva.setNombre(nombre);
@@ -132,29 +132,27 @@ public class EmbarcacionesController {
         nueva.setEslora(eslora);
         nueva.setManga(manga);
         nueva.setCalado(calado);
-
+        
         Patron patronDisponible = patronRepo.findAvailablePatron();
-        String mensaje;
-
         if (patronDisponible != null) {
             nueva.setPatronId(patronDisponible.getDniPatron());
             int filas = embarcRepo.addEmbarcacion(nueva);
-            mensaje = (filas > 0)
-                    ? "✅ Embarcación registrada correctamente. Patrón asignado: "
-                        + patronDisponible.getNombre() + " " + patronDisponible.getApellidos()
-                    : "❌ Error al registrar en la base de datos.";
+            if (filas > 0) {
+                return ResponseEntity.ok("✅ Embarcación registrada correctamente. " +
+                        "Patrón asignado: " + patronDisponible.getNombre() + " " + patronDisponible.getApellidos());
+            }
         } else {
+            // Si no hay patrón disponible, crear la embarcación sin patrón
             nueva.setPatronId(null);
             int filas = embarcRepo.addEmbarcacion(nueva);
-            mensaje = (filas > 0)
-                    ? "✅ Embarcación registrada correctamente. ⚠️ No hay patrón disponible."
-                    : "❌ Error al registrar en la base de datos.";
+            if (filas > 0) {
+                return ResponseEntity.ok("✅ Embarcación registrada correctamente. " +
+                        "⚠️ No hay patrón disponible en este momento.");
+            }
         }
-
-        redirectAttributes.addFlashAttribute("mensaje", mensaje);
-        return "redirect:/embarcaciones";
+        
+        return ResponseEntity.internalServerError().body("Error al registrar en la base de datos.");
     }
-
 
     @PostMapping("/api/embarcaciones/patron/alta")
     public ResponseEntity<?> darAltaPatron(@RequestBody Object payload) {
@@ -163,43 +161,45 @@ public class EmbarcacionesController {
     }
 
     @PostMapping("/api/embarcaciones/asociar-patron")
-    public String asociarPatron(
-            @RequestParam String matricula,
-            @RequestParam String dniPatron,
-            org.springframework.web.servlet.mvc.support.RedirectAttributes redirectAttributes) {
-
+    @ResponseBody
+    public String asociarPatron(@RequestParam String matricula, @RequestParam String dniPatron) {
+        System.out.println("[v0] asociarPatron called - matricula: " + matricula + ", dniPatron: " + dniPatron);
+        
         Embarcacion emb = embarcRepo.findEmbarcacionByMatricula(matricula);
         if (emb == null) {
-            redirectAttributes.addFlashAttribute("mensajeError", "❌ Embarcación no encontrada: " + matricula);
-            return "redirect:/embarcaciones";
+            System.out.println("[v0] Embarcación no encontrada");
+            return "❌ Embarcación no encontrada: " + matricula;
         }
-
+        System.out.println("[v0] Embarcación encontrada: " + emb.getNombre());
+        
         Patron patron = patronRepo.findByDniPatron(dniPatron);
         if (patron == null) {
-            redirectAttributes.addFlashAttribute("mensajeError", "❌ Patrón no encontrado con DNI: " + dniPatron);
-            return "redirect:/embarcaciones";
+            System.out.println("[v0] Patrón no encontrado");
+            return "❌ Patrón no encontrado con DNI: " + dniPatron;
         }
-
+        System.out.println("[v0] Patrón encontrado: " + patron.getNombre());
+        
         Embarcacion embarcacionActual = embarcRepo.findEmbarcacionByPatron(dniPatron);
         if (embarcacionActual != null && !embarcacionActual.getMatricula().equals(matricula)) {
-            redirectAttributes.addFlashAttribute("mensajeError",
-                    "❌ Este patrón ya está asignado a otra embarcación: " + embarcacionActual.getMatricula());
-            return "redirect:/embarcaciones";
+            System.out.println("[v0] Patrón ya asignado a otra embarcación");
+            return "❌ Este patrón ya está asignado a otra embarcación: " + embarcacionActual.getMatricula();
         }
-
+        
         emb.setPatronId(dniPatron);
+        System.out.println("[v0] About to update embarcacion - patronId: " + emb.getPatronId() + ", matricula: " + emb.getMatricula());
+        
         int filas = embarcRepo.updateEmbarcacion(emb);
-
+        System.out.println("[v0] Update result - rows affected: " + filas);
+        
         if (filas > 0) {
             String mensaje = "✅ Patrón asignado correctamente: " + patron.getNombre() + " " + patron.getApellidos();
-            redirectAttributes.addFlashAttribute("mensaje", mensaje);
+            System.out.println("[v0] Success: " + mensaje);
+            return mensaje;
         } else {
-            redirectAttributes.addFlashAttribute("mensajeError", "❌ Error al asignar el patrón.");
+            System.out.println("[v0] Error: Update returned 0 rows");
+            return "❌ Error al asignar el patrón.";
         }
-
-        return "redirect:/embarcaciones";
     }
-
 
     @GetMapping("/api/embarcaciones/tipo/{tipo}")
     public ResponseEntity<?> consultarEmbarcacionesPorTipo(@PathVariable String tipo) {

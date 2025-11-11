@@ -83,14 +83,22 @@ public class SociosController {
                 return "error";
             }
 
-            // Generar ID automático
             List<Inscripcion> inscripciones = repo.findAllInscripciones();
             int nuevoId = 1;
+            
             if (!inscripciones.isEmpty()) {
-                nuevoId = inscripciones.stream()
-                    .mapToInt(Inscripcion::getInscripcionId)
-                    .max()
-                    .orElse(0) + 1;
+                // Obtener todos los IDs existentes y ordenarlos
+                java.util.Set<Integer> idsExistentes = inscripciones.stream()
+                    .map(Inscripcion::getInscripcionId)
+                    .collect(java.util.stream.Collectors.toCollection(java.util.TreeSet::new));
+                
+                // Buscar el primer hueco disponible en la secuencia
+                for (int i = 1; i <= idsExistentes.size() + 1; i++) {
+                    if (!idsExistentes.contains(i)) {
+                        nuevoId = i;
+                        break;
+                    }
+                }
             }
 
             LocalDate fechaCreacion = LocalDate.now();
