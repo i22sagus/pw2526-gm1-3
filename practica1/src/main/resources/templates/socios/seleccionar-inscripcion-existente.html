@@ -156,6 +156,14 @@
                                 <span class="detail-value" th:text="${inscripcion.tipo}">individual</span>
                             </div>
                             <div class="detail-item">
+                                <span class="detail-label">Titular</span>
+                                <span class="detail-value" 
+                                      th:with="titular=${repo.findTitularByInscripcion(inscripcion.inscripcionId)}"
+                                      th:text="${titular != null ? titular.nombre + ' ' + titular.apellidos : 'Sin titular'}">
+                                    Juan Pérez
+                                </span>
+                            </div>
+                            <div class="detail-item">
                                 <span class="detail-label">Cuota Anual</span>
                                 <span class="detail-value" th:text="'€' + ${inscripcion.cuota}">€300.00</span>
                             </div>

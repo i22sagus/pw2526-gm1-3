@@ -130,6 +130,20 @@ public class SocioInscripcionRepository {
         return count != null ? count : 0;
     }
 
+    /**
+     * Busca el socio titular de una inscripción específica.
+     * @param inscripcionId ID de la inscripción
+     * @return Socio titular o null si no existe
+     */
+    public Socio findTitularByInscripcion(int inscripcionId) {
+        String sql = "SELECT * FROM `SOCIO` WHERE `inscripcion_id` = ? AND `es_titular` = true";
+        try {
+            return jdbcTemplate.queryForObject(sql, new SocioRowMapper(), inscripcionId);
+        } catch (EmptyResultDataAccessException e) {
+            return null;
+        }
+    }
+
     // -------------------------------
     // ROW MAPPERS
     // -------------------------------
