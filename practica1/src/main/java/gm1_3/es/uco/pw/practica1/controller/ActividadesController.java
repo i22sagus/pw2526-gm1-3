@@ -38,14 +38,19 @@ public class ActividadesController {
     private SocioInscripcionRepository socioInscripcionRepo;
 
     /**
-     * Listar todas las actividades (reservas).
+     * Listar todas las actividades (reservas) que no estén en el pasado.
+     * Ahora filtra actividades con fecha anterior a hoy
      * @param model Modelo para pasar datos a la vista
      * @return Vista con listado de actividades
      */
     @GetMapping
     public String listarActividades(Model model) {
         List<Reserva> reservas = embarcacionAlquilerReservaRepo.findAllReservas();
-        model.addAttribute("actividades", reservas);
+        LocalDate hoy = LocalDate.now();
+        List<Reserva> reservasValidas = reservas.stream()
+            .filter(r -> !r.getFecha().isBefore(hoy))
+            .toList();
+        model.addAttribute("actividades", reservasValidas);
         return "actividades/list";
     }
 
@@ -80,6 +85,7 @@ public class ActividadesController {
     /**
      * REST endpoint para reservar actividad.
      * Valida disponibilidad, patrón asignado, capacidad y edad del socio.
+     * Añade validación de fecha (no puede ser anterior a hoy)
      */
     @PostMapping("/api/actividades/reservar")
     @ResponseBody
@@ -92,6 +98,13 @@ public class ActividadesController {
             String proposito = ((String) payload.get("proposito")).trim();
             
             LocalDate fecha = LocalDate.parse(fechaStr);
+            LocalDate hoy = LocalDate.now();
+            
+            if (fecha.isBefore(hoy)) {
+                return ResponseEntity.badRequest().body(Map.of(
+                    "error", "No se puede reservar una actividad con fecha anterior a hoy"
+                ));
+            }
             
             // Validación 1: Socio existe y es mayor de edad
             Socio socio = socioInscripcionRepo.findSocioByDni(dniSocio);
@@ -196,9 +209,35 @@ public class ActividadesController {
     }
 
     /**
-     * Genera un ID único para la reserva (simplificado: usa timestamp).
+     * Genera un ID único para la reserva de forma secuencial.
+     * Sistema mejorado: asigna el ID secuencial más bajo disponible,
+     * reutilizando espacios dejados por eliminaciones anteriores.
+     * Esto asegura que los IDs sean contiguos desde cero.
      */
     private int generarIdReserva() {
-        return (int) (System.currentTimeMillis() % Integer.MAX_VALUE);
+        List<Reserva> todasLasReservas = embarcacionAlquilerReservaRepo.findAllReservas();
+        
+        if (todasLasReservas.isEmpty()) {
+            return 0; // Comenzar desde 0
+        }
+        
+        // Ordenar IDs existentes
+        int[] idsExistentes = todasLasReservas.stream()
+            .mapToInt(Reserva::getReservaId)
+            .sorted()
+            .toArray();
+        
+        // Buscar el primer hueco disponible o el siguiente ID
+        for (int i = 0; i <= idsExistentes.length; i++) {
+            if (i < idsExistentes.length) {
+                if (idsExistentes[i] != i) {
+                    return i; // Encontrado hueco
+                }
+            } else {
+                return i; // Siguiente ID secuencial
+            }
+        }
+        
+        return 0;
     }
 }

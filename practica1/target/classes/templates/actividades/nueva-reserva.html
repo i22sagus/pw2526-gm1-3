@@ -49,7 +49,8 @@
             <div class="form-row">
                 <div class="form-group">
                     <label for="fecha">Fecha de la Actividad *</label>
-                    <input type="date" id="fecha" name="fecha" required/>
+                    <!-- Añadido atributo min para prevenir fechas pasadas -->
+                    <input type="date" id="fecha" name="fecha" th:min="${#dates.format(#dates.createNow(), 'yyyy-MM-dd')}" required/>
                     <div class="error-message" id="errorFecha"></div>
                 </div>
                 <div class="form-group">
@@ -73,6 +74,8 @@
                     <li>Precio fijo de 40€ por persona</li>
                     <li>Actividades de un único día</li>
                     <li>Debe ser mayor de edad para reservar</li>
+                    <!-- Información sobre restricción de fechas -->
+                    <li>No se pueden reservar actividades con fecha anterior a hoy</li>
                 </ul>
             </div>
 
@@ -95,6 +98,11 @@
     </footer>
 
     <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('fecha').min = today;
+        });
+
         document.getElementById('fecha').addEventListener('change', cargarEmbarcacionesDisponibles);
         document.getElementById('numPlazas').addEventListener('change', actualizarPrecio);
         document.getElementById('reservaForm').addEventListener('submit', enviarReserva);
