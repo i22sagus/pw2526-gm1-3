@@ -47,7 +47,17 @@
             <div class="form-row">
                 <div class="form-group">
                     <label for="dni">DNI *</label>
-                    <input type="text" id="dni" name="dni" placeholder="Ej: 12345678A" required/>
+                    <!-- Added pattern validation for DNI: 8 digits + 1 uppercase letter -->
+                    <input type="text" 
+                           id="dni" 
+                           name="dni" 
+                           placeholder="Ej: 12345678A" 
+                           pattern="[0-9]{8}[A-Z]"
+                           title="El DNI debe tener exactamente 8 dígitos numéricos seguidos de una letra mayúscula (Ej: 12345678A)"
+                           maxlength="9"
+                           required
+                           oninput="this.value = this.value.toUpperCase()"/>
+                    <small style="color: #666;">Formato: 8 dígitos + 1 letra mayúscula</small>
                 </div>
                 <div class="form-group">
                     <label for="nombre">Nombre *</label>

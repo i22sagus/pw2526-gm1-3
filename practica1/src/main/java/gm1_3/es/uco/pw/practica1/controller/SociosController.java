@@ -178,6 +178,12 @@ public class SociosController {
             Model model
     ) {
         try {
+            if (!validarFormatoDNI(dni)) {
+                model.addAttribute("error", "DNI inválido. El formato debe ser 8 dígitos numéricos seguidos de una letra mayúscula (Ej: 12345678A)");
+                model.addAttribute("inscripcionId", inscripcionId);
+                return "error";
+            }
+
             // Validar que el socio no exista ya
             Socio existente = repo.findSocioByDni(dni);
             if (existente != null) {
@@ -269,6 +275,12 @@ public class SociosController {
             Model model
     ) {
         try {
+            if (!validarFormatoDNI(dni)) {
+                model.addAttribute("error", "DNI inválido. El formato debe ser 8 dígitos numéricos seguidos de una letra mayúscula (Ej: 12345678A)");
+                model.addAttribute("inscripcionId", inscripcionId);
+                return "error";
+            }
+
             // Validar que el socio no exista ya
             Socio existente = repo.findSocioByDni(dni);
             if (existente != null) {
@@ -796,5 +808,23 @@ public class SociosController {
             System.err.println("Error al actualizar precio de inscripción: " + e.getMessage());
             e.printStackTrace();
         }
+    }
+
+    /**
+     * Valida el formato del DNI español.
+     * Debe tener exactamente 8 dígitos numéricos seguidos de una letra mayúscula.
+     * @param dni DNI a validar
+     * @return true si el formato es válido, false en caso contrario
+     */
+    private boolean validarFormatoDNI(String dni) {
+        if (dni == null || dni.isBlank()) {
+            return false;
+        }
+        
+        // Eliminar espacios y convertir a mayúsculas
+        dni = dni.trim().toUpperCase();
+        
+        // Validar con expresión regular: 8 dígitos + 1 letra mayúscula
+        return dni.matches("^\\d{8}[A-Z]$");
     }
 }
