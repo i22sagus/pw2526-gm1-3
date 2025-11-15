@@ -18,8 +18,10 @@ import org.springframework.web.bind.annotation.ResponseBody;
 import gm1_3.es.uco.pw.practica1.model.domain.Alquiler;
 import gm1_3.es.uco.pw.practica1.model.domain.Embarcacion;
 import gm1_3.es.uco.pw.practica1.model.domain.Socio;
+import gm1_3.es.uco.pw.practica1.model.domain.Patron;
 import gm1_3.es.uco.pw.practica1.model.repository.EmbarcacionAlquilerReservaRepository;
 import gm1_3.es.uco.pw.practica1.model.repository.SocioInscripcionRepository;
+import gm1_3.es.uco.pw.practica1.model.repository.PatronRepository;
 
 /**
  * Controlador para la gestión de alquileres de embarcaciones.
@@ -31,10 +33,14 @@ public class AlquileresController {
 
     private final EmbarcacionAlquilerReservaRepository alquilerRepo;
     private final SocioInscripcionRepository socioRepo;
+    private final PatronRepository patronRepo;
 
-    public AlquileresController(EmbarcacionAlquilerReservaRepository alquilerRepo, SocioInscripcionRepository socioRepo) {
+    public AlquileresController(EmbarcacionAlquilerReservaRepository alquilerRepo, 
+                                SocioInscripcionRepository socioRepo,
+                                PatronRepository patronRepo) {
         this.alquilerRepo = alquilerRepo;
         this.socioRepo = socioRepo;
+        this.patronRepo = patronRepo;
     }
 
     /**
@@ -220,7 +226,18 @@ public class AlquileresController {
                 .max()
                 .orElse(0) + 1;
             
-            // 9. Crear y guardar el alquiler
+            // Guardar el patrón original (empleado)
+            String patronOriginalId = embarcacion.getPatronId();
+            
+            // Verificar si el socio ya tiene un registro de patrón en la tabla PATRON
+            if (!patronRepo.existsPatronByDni(dniSocio)) {
+                // Crear registro de patrón de tipo "socio" para el socio
+                patronRepo.createPatronSocio(socio);
+            }
+            
+            // Asignar el socio como patrón de la embarcación durante el alquiler
+            alquilerRepo.updatePatronEmbarcacion(matricula, dniSocio);
+            
             Alquiler nuevoAlquiler = new Alquiler(
                 nuevoId,
                 socio.getInscripcionId(),
@@ -228,17 +245,205 @@ public class AlquileresController {
                 inicio,
                 fin,
                 numPlazas,
-                precioTotal
+                precioTotal,
+                patronOriginalId  // Guardar patrón original
             );
             
             alquilerRepo.addAlquiler(nuevoAlquiler);
             
-            model.addAttribute("success", "Alquiler realizado con éxito. Precio total: €" + precioTotal);
+            model.addAttribute("success", "Alquiler realizado con éxito. Precio total: €" + precioTotal + ". Usted es ahora el patrón de la embarcación durante el alquiler.");
             return "redirect:/alquileres";
             
         } catch (Exception e) {
             model.addAttribute("error", "Error al procesar el alquiler: " + e.getMessage());
             return mostrarFormularioNuevaReserva(model);
+        }
+    }
+
+    /**
+     * Mostrar formulario para añadir viajeros a un alquiler.
+     * Solo muestra socios disponibles
+     */
+    @GetMapping("/anadir-viajero")
+    public String mostrarFormularioAnadirViajero(@RequestParam int alquilerId, Model model) {
+        try {
+            // Obtener el alquiler
+            Alquiler alquiler = alquilerRepo.findAlquilerById(alquilerId);
+            if (alquiler == null) {
+                model.addAttribute("error", "No se encontró el alquiler con ID: " + alquilerId);
+                return "redirect:/alquileres";
+            }
+
+            // Obtener todos los socios
+            List<Socio> todosSocios = socioRepo.findAllSocios();
+            
+            // Obtener los DNIs de viajeros ya añadidos
+            List<String> dnisViajeros = alquilerRepo.findDnisViajerosEnAlquiler(alquilerId);
+            
+            // Filtrar socios disponibles (que no estén ya como viajeros)
+            List<Socio> sociosDisponibles = todosSocios.stream()
+                .filter(socio -> !dnisViajeros.contains(socio.getDni()))
+                .toList();
+
+            // Verificar plazas disponibles
+            int viajerosActuales = alquilerRepo.countViajerosEnAlquiler(alquilerId);
+            int plazasDisponibles = alquiler.getPlazas() - viajerosActuales;
+
+            model.addAttribute("alquiler", alquiler);
+            model.addAttribute("sociosDisponibles", sociosDisponibles);
+            model.addAttribute("viajerosActuales", viajerosActuales);
+            model.addAttribute("plazasDisponibles", plazasDisponibles);
+            
+            return "alquileres/anadir-viajero";
+        } catch (Exception e) {
+            model.addAttribute("error", "Error al cargar el formulario: " + e.getMessage());
+            return "redirect:/alquileres";
+        }
+    }
+
+    /**
+     * Procesar la adición de un viajero a un alquiler
+     */
+    @PostMapping("/anadir-viajero")
+    public String anadirViajero(
+            @RequestParam int alquilerId,
+            @RequestParam String dniSocio,
+            Model model
+    ) {
+        try {
+            // Validar que el alquiler existe
+            Alquiler alquiler = alquilerRepo.findAlquilerById(alquilerId);
+            if (alquiler == null) {
+                model.addAttribute("error", "No se encontró el alquiler con ID: " + alquilerId);
+                return "redirect:/alquileres";
+            }
+
+            // Validar que el socio existe
+            Socio socio = socioRepo.findSocioByDni(dniSocio);
+            if (socio == null) {
+                model.addAttribute("error", "No se encontró el socio con DNI: " + dniSocio);
+                return mostrarFormularioAnadirViajero(alquilerId, model);
+            }
+
+            // Validar que el socio no está ya registrado como viajero
+            if (alquilerRepo.existeViajero(dniSocio, alquilerId)) {
+                model.addAttribute("error", "Este socio ya está registrado como viajero en este alquiler");
+                return mostrarFormularioAnadirViajero(alquilerId, model);
+            }
+
+            // Validar que hay plazas disponibles
+            int viajerosActuales = alquilerRepo.countViajerosEnAlquiler(alquilerId);
+            if (viajerosActuales >= alquiler.getPlazas()) {
+                model.addAttribute("error", "No hay plazas disponibles en este alquiler");
+                return mostrarFormularioAnadirViajero(alquilerId, model);
+            }
+
+            // Añadir el viajero
+            alquilerRepo.addViajero(dniSocio, alquilerId);
+            
+            model.addAttribute("success", "Viajero añadido correctamente");
+            return "redirect:/alquileres/mostrar-viajeros?alquilerId=" + alquilerId;
+            
+        } catch (Exception e) {
+            model.addAttribute("error", "Error al añadir viajero: " + e.getMessage());
+            return mostrarFormularioAnadirViajero(alquilerId, model);
+        }
+    }
+
+    /**
+     * Mostrar todos los viajeros de un alquiler, incluyendo el patrón
+     */
+    @GetMapping("/mostrar-viajeros")
+    public String mostrarViajeros(@RequestParam int alquilerId, Model model) {
+        try {
+            // Obtener el alquiler
+            Alquiler alquiler = alquilerRepo.findAlquilerById(alquilerId);
+            if (alquiler == null) {
+                model.addAttribute("error", "No se encontró el alquiler con ID: " + alquilerId);
+                return "redirect:/alquileres";
+            }
+
+            // Obtener la embarcación para saber quién es el patrón
+            Embarcacion embarcacion = alquilerRepo.findEmbarcacionByMatricula(alquiler.getMatricula());
+            Patron patron = null;
+            if (embarcacion != null && embarcacion.getPatronId() != null) {
+                patron = patronRepo.findByDni(embarcacion.getPatronId());
+            }
+
+            // Obtener los DNIs de viajeros
+            List<String> dnisViajeros = alquilerRepo.findDnisViajerosEnAlquiler(alquilerId);
+            
+            // Obtener la información completa de los viajeros
+            List<Socio> viajeros = dnisViajeros.stream()
+                .map(dni -> socioRepo.findSocioByDni(dni))
+                .filter(socio -> socio != null)
+                .toList();
+
+            model.addAttribute("alquiler", alquiler);
+            model.addAttribute("embarcacion", embarcacion);
+            model.addAttribute("patron", patron);
+            model.addAttribute("viajeros", viajeros);
+            
+            return "alquileres/mostrar-viajeros";
+        } catch (Exception e) {
+            model.addAttribute("error", "Error al cargar los viajeros: " + e.getMessage());
+            return "redirect:/alquileres";
+        }
+    }
+
+    /**
+     * Eliminar un viajero de un alquiler
+     */
+    @PostMapping("/eliminar-viajero")
+    public String eliminarViajero(
+            @RequestParam int alquilerId,
+            @RequestParam String dniSocio,
+            Model model
+    ) {
+        try {
+            alquilerRepo.removeViajero(dniSocio, alquilerId);
+            return "redirect:/alquileres/mostrar-viajeros?alquilerId=" + alquilerId;
+        } catch (Exception e) {
+            model.addAttribute("error", "Error al eliminar viajero: " + e.getMessage());
+            return "redirect:/alquileres/mostrar-viajeros?alquilerId=" + alquilerId;
+        }
+    }
+
+    /**
+     * Finalizar un alquiler y restaurar el patrón empleado original a la embarcación
+     */
+    @PostMapping("/finalizar-alquiler")
+    public String finalizarAlquiler(@RequestParam int alquilerId, Model model) {
+        try {
+            // Obtener el alquiler
+            Alquiler alquiler = alquilerRepo.findAlquilerById(alquilerId);
+            if (alquiler == null) {
+                model.addAttribute("error", "No se encontró el alquiler con ID: " + alquilerId);
+                return "redirect:/alquileres";
+            }
+
+            // Verificar que el alquiler tiene patrón original guardado
+            if (alquiler.getPatronOriginalId() == null) {
+                model.addAttribute("error", "El alquiler no tiene patrón original registrado");
+                return "redirect:/alquileres";
+            }
+
+            List<String> dnisViajeros = alquilerRepo.findDnisViajerosEnAlquiler(alquilerId);
+            for (String dni : dnisViajeros) {
+                alquilerRepo.removeViajero(dni, alquilerId);
+            }
+
+            // Restaurar el patrón original (empleado) a la embarcación
+            alquilerRepo.updatePatronEmbarcacion(alquiler.getMatricula(), alquiler.getPatronOriginalId());
+
+            alquilerRepo.deleteAlquiler(alquilerId);
+
+            model.addAttribute("success", "Alquiler finalizado correctamente. El patrón empleado ha sido restaurado y el alquiler ha sido eliminado.");
+            return "redirect:/alquileres";
+            
+        } catch (Exception e) {
+            model.addAttribute("error", "Error al finalizar alquiler: " + e.getMessage());
+            return "redirect:/alquileres";
         }
     }
 }

@@ -7,6 +7,8 @@ import java.util.List;
 import gm1_3.es.uco.pw.practica1.model.domain.Alquiler;
 import gm1_3.es.uco.pw.practica1.model.domain.Embarcacion;
 import gm1_3.es.uco.pw.practica1.model.domain.Reserva;
+import gm1_3.es.uco.pw.practica1.model.domain.Viajan;
+import gm1_3.es.uco.pw.practica1.model.domain.Socio;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.EmptyResultDataAccessException;
@@ -76,6 +78,11 @@ public class EmbarcacionAlquilerReservaRepository {
                 embarcacion.getMatricula());
     }
 
+    public int updatePatronEmbarcacion(String matricula, String patronId) {
+        String sql = "UPDATE EMBARCACION SET patron_id = ? WHERE matricula = ?";
+        return jdbcTemplate.update(sql, patronId, matricula);
+    }
+
     public int deleteEmbarcacion(String matricula) {
         String sql = "DELETE FROM Embarcacion WHERE matricula = ?";
         return jdbcTemplate.update(sql, matricula);
@@ -100,7 +107,7 @@ public class EmbarcacionAlquilerReservaRepository {
     }
 
     public int addAlquiler(Alquiler alquiler) {
-        String sql = "INSERT INTO ALQUILER (alquiler_id, inscripcion_id, matricula, fecha_inicio, fecha_fin, plazas, precio_total) VALUES (?, ?, ?, ?, ?, ?, ?)";
+        String sql = "INSERT INTO ALQUILER (alquiler_id, inscripcion_id, matricula, fecha_inicio, fecha_fin, plazas, precio_total, patron_original_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
         return jdbcTemplate.update(sql,
                 alquiler.getAlquilerId(),
                 alquiler.getInscripcionId(),
@@ -108,7 +115,8 @@ public class EmbarcacionAlquilerReservaRepository {
                 alquiler.getFechaInicio(),
                 alquiler.getFechaFin(),
                 alquiler.getPlazas(),
-                alquiler.getPrecioTotal());
+                alquiler.getPrecioTotal(),
+                alquiler.getPatronOriginalId());
     }
 
     public int updateAlquiler(Alquiler alquiler) {
@@ -176,6 +184,52 @@ public class EmbarcacionAlquilerReservaRepository {
     }
 
     // -------------------------------
+    // VIAJAN (Relación N:M entre SOCIO y ALQUILER)
+    // -------------------------------
+
+    /**
+     * Añade un viajero a un alquiler
+     */
+    public int addViajero(String dni, int alquilerId) {
+        String sql = "INSERT INTO VIAJAN (dni, alquiler_id) VALUES (?, ?)";
+        return jdbcTemplate.update(sql, dni, alquilerId);
+    }
+
+    /**
+     * Elimina un viajero de un alquiler
+     */
+    public int removeViajero(String dni, int alquilerId) {
+        String sql = "DELETE FROM VIAJAN WHERE dni = ? AND alquiler_id = ?";
+        return jdbcTemplate.update(sql, dni, alquilerId);
+    }
+
+    /**
+     * Obtiene los DNIs de todos los viajeros de un alquiler
+     */
+    public List<String> findDnisViajerosEnAlquiler(int alquilerId) {
+        String sql = "SELECT dni FROM VIAJAN WHERE alquiler_id = ?";
+        return jdbcTemplate.queryForList(sql, String.class, alquilerId);
+    }
+
+    /**
+     * Verifica si un socio ya está registrado como viajero en un alquiler
+     */
+    public boolean existeViajero(String dni, int alquilerId) {
+        String sql = "SELECT COUNT(*) FROM VIAJAN WHERE dni = ? AND alquiler_id = ?";
+        Integer count = jdbcTemplate.queryForObject(sql, Integer.class, dni, alquilerId);
+        return count != null && count > 0;
+    }
+
+    /**
+     * Cuenta el número de viajeros en un alquiler
+     */
+    public int countViajerosEnAlquiler(int alquilerId) {
+        String sql = "SELECT COUNT(*) FROM VIAJAN WHERE alquiler_id = ?";
+        Integer count = jdbcTemplate.queryForObject(sql, Integer.class, alquilerId);
+        return count != null ? count : 0;
+    }
+
+    // -------------------------------
     // ROW MAPPERS
     // -------------------------------
 
@@ -208,6 +262,10 @@ public class EmbarcacionAlquilerReservaRepository {
                 a.setFechaFin(rs.getDate("fecha_fin").toLocalDate());
             a.setPlazas(rs.getInt("plazas"));
             a.setPrecioTotal(rs.getFloat("precio_total"));
+            String patronOriginal = rs.getString("patron_original_id");
+            if (patronOriginal != null) {
+                a.setPatronOriginalId(patronOriginal);
+            }
             return a;
         }
     }

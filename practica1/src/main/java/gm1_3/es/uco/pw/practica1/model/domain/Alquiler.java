@@ -10,6 +10,7 @@ public class Alquiler {
     private LocalDate fechaFin_;
     private int plazas_;
     private float precioTotal_;
+    private String patronOriginalId_; // DNI del patrón empleado original
 
     public Alquiler() {}
 
@@ -21,6 +22,17 @@ public class Alquiler {
         fechaFin_ = fechaFin;
         plazas_ = plazas;
         precioTotal_ = precioTotal;
+    }
+
+    public Alquiler(int alquilerId, int inscripcionId, String matricula, LocalDate fechaInicio, LocalDate fechaFin, int plazas, float precioTotal, String patronOriginalId) {
+        alquilerId_ = alquilerId;
+        inscripcionId_ = inscripcionId;
+        matricula_ = matricula;
+        fechaInicio_ = fechaInicio;
+        fechaFin_ = fechaFin;
+        plazas_ = plazas;
+        precioTotal_ = precioTotal;
+        patronOriginalId_ = patronOriginalId;
     }
 
     // Getters y Setters
@@ -44,4 +56,7 @@ public class Alquiler {
 
     public float getPrecioTotal() { return precioTotal_; }
     public void setPrecioTotal(float precioTotal) { precioTotal_ = precioTotal; }
+
+    public String getPatronOriginalId() { return patronOriginalId_; }
+    public void setPatronOriginalId(String patronOriginalId) { patronOriginalId_ = patronOriginalId; }
 }

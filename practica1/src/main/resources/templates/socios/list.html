@@ -59,9 +59,9 @@
                             <span th:if="${socio.esTitular}" style="background: #0066cc; color: white; padding: 0.25rem 0.5rem; border-radius: 4px;">Sí</span>
                             <span th:unless="${socio.esTitular}" style="background: #95a5a6; color: white; padding: 0.25rem 0.5rem; border-radius: 4px;">No</span>
                         </td>
-                        <!-- Replaced single "Ver" button with "Modificar" and "Borrar" buttons -->
-                        <td>
-                            <a th:href="@{/socios/{dni}/editar(dni=${socio.dni})}" class="btn btn-primary" style="font-size: 0.9rem; padding: 0.5rem 1rem; margin-right: 0.5rem;">Modificar</a>
+                        <!-- Alineados horizontalmente en lugar de apilados -->
+                        <td style="display: flex; gap: 0.5rem;">
+                            <a th:href="@{/socios/{dni}/editar(dni=${socio.dni})}" class="btn btn-primary" style="font-size: 0.9rem; padding: 0.5rem 1rem;">Modificar</a>
                             <a th:href="@{/socios/{dni}/borrar(dni=${socio.dni})}" class="btn btn-danger" style="font-size: 0.9rem; padding: 0.5rem 1rem; background-color: #e74c3c; color: white; border: none; border-radius: 4px; cursor: pointer; text-decoration: none;">Borrar</a>
                         </td>
                     </tr>

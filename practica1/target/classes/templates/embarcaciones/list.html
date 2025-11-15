@@ -57,9 +57,8 @@
                             <span th:unless="${emb.patronId}" style="background: #95a5a6; color: white; padding: 0.25rem 0.5rem; border-radius: 4px;">Sin asignar</span>
                         </td>
                         <td>
-                            <!-- <CHANGE> Botón "Ver" eliminado -->
                             <!-- Fixed Thymeleaf URL construction for patron link -->
-                            <a th:href="@{/embarcaciones/{matricula}/asignar-patron(matricula=${emb.matricula})}" class="btn btn-secondary" style="font-size: 0.9rem; padding: 0.5rem 1rem;">Patrón</a>
+                            <a th:href="@{/embarcaciones/{matricula}/asignar-patron(matricula=${emb.matricula})}" class="btn btn-primary" style="font-size: 0.9rem; padding: 0.5rem 1rem;">Patrón</a>
                         </td>
                     </tr>
                 </tbody>

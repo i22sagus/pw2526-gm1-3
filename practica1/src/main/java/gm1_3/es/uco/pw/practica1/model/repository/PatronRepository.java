@@ -13,6 +13,8 @@ import org.springframework.stereotype.Repository;
 import org.springframework.lang.NonNull;
 
 import gm1_3.es.uco.pw.practica1.model.domain.Patron;
+import gm1_3.es.uco.pw.practica1.model.domain.Socio;
+
 /**
  * Repositorio para la entidad Patron.
  * Gestiona las operaciones CRUD usando JdbcTemplate.
@@ -35,6 +37,22 @@ public class PatronRepository {
                 patron.getFechaNacimiento(),
                 patron.getFechaTitulo(),
                 patron.getTipo());
+    }
+
+    /**
+     * Crea un registro de patrón de tipo "socio" a partir de un socio existente
+     * @param socio Socio que tiene título de patrón
+     * @return número de filas afectadas
+     */
+    public int createPatronSocio(Socio socio) {
+        String sql = "INSERT INTO PATRON (dni_patron, nombre, apellidos, fecha_nacimiento, fecha_titulo, tipo) VALUES (?, ?, ?, ?, ?, 'socio')";
+        // Usamos la fecha actual como fecha de título
+        return jdbcTemplate.update(sql,
+                socio.getDni(),
+                socio.getNombre(),
+                socio.getApellidos(),
+                socio.getFechaNacimiento(),
+                java.time.LocalDate.now());
     }
 
     // -----------------------------------
@@ -60,6 +78,17 @@ public class PatronRepository {
 
     public Patron findByDniPatron(String dniPatron) {
         return findByDni(dniPatron);
+    }
+
+    /**
+     * Verifica si existe un patrón con el DNI especificado
+     * @param dni DNI a verificar
+     * @return true si existe, false en caso contrario
+     */
+    public boolean existsPatronByDni(String dni) {
+        String sql = "SELECT COUNT(*) FROM PATRON WHERE dni_patron = ?";
+        Integer count = jdbcTemplate.queryForObject(sql, Integer.class, dni);
+        return count != null && count > 0;
     }
 
     public List<Patron> findPatronesByTipo(String tipo) {
