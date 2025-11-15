@@ -199,6 +199,14 @@ public class SociosController {
             }
 
             LocalDate fn = LocalDate.parse(fechaNacimiento);
+            
+            LocalDate hoy = LocalDate.now();
+            if (fn.isAfter(hoy)) {
+                model.addAttribute("error", "La fecha de nacimiento no puede ser una fecha futura.");
+                model.addAttribute("inscripcionId", inscripcionId);
+                return "error";
+            }
+            
             LocalDate fechaAlta = LocalDate.now();
 
             LocalDate hace18Anos = LocalDate.now().minusYears(18);
@@ -295,6 +303,13 @@ public class SociosController {
             }
             
             LocalDate fn = LocalDate.parse(fechaNacimiento);
+            
+            LocalDate hoy = LocalDate.now();
+            if (fn.isAfter(hoy)) {
+                model.addAttribute("error", "La fecha de nacimiento no puede ser una fecha futura.");
+                model.addAttribute("inscripcionId", inscripcionId);
+                return "error";
+            }
             
             LocalDate hace18Anos = LocalDate.now().minusYears(18);
             boolean esMenor = fn.isAfter(hace18Anos);
