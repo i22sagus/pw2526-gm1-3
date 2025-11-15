@@ -59,7 +59,7 @@
                             <form th:action="@{/embarcaciones/api/embarcaciones/asociar-patron}" method="post">
                                 <input type="hidden" name="matricula" th:value="${embarcacion.matricula}" />
                                 <input type="hidden" name="dniPatron" th:value="${patron.dniPatron}" />
-                                <button type="submit" class="btn btn-primary">Asignar</button>
+                                <button type="submit" class="btn btn-primary" onclick="return confirm('¿Deseas asignar este patrón a la embarcación?')">Cambiar Patrón</button>
                             </form>
                         </td>
                     </tr>
