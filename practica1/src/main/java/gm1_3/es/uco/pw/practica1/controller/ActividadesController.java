@@ -1,5 +1,13 @@
 package gm1_3.es.uco.pw.practica1.controller;
 
+// ================================================================================
+// ARCHIVO: ActividadesController.java
+// PROPÓSITO: Controlador que gestiona todas las operaciones relacionadas con actividades
+// FUNCIONALIDAD: Maneja búsqueda de embarcaciones disponibles, creación de actividades,
+//                gestión de viajeros, finalización de actividades y control de disponibilidad
+// ================================================================================
+
+
 import java.time.LocalDate;
 import java.time.Period;
 import java.util.HashMap;
@@ -24,142 +32,188 @@ import gm1_3.es.uco.pw.practica1.model.repository.EmbarcacionAlquilerReservaRepo
 import gm1_3.es.uco.pw.practica1.model.repository.SocioInscripcionRepository;
 
 /**
- * Controlador para la gestión de actividades del club.
- * Maneja vistas HTML y endpoints API para operaciones de actividades.
+ * Controlador que gestiona todas las actividades relacionadas con reservas de embarcaciones.
+ * Permite listar reservas futuras, crear nuevas reservas, y validar disponibilidad de embarcaciones.
  */
 @Controller
 @RequestMapping("/actividades")
 public class ActividadesController {
 
+    // Inyección de dependencia del repositorio de embarcaciones, alquileres y reservas
     @Autowired
     private EmbarcacionAlquilerReservaRepository embarcacionAlquilerReservaRepo;
     
+    // Inyección de dependencia del repositorio de socios e inscripciones
     @Autowired
     private SocioInscripcionRepository socioInscripcionRepo;
 
     /**
-     * Listar todas las actividades (reservas) que no estén en el pasado.
-     * Ahora filtra actividades con fecha anterior a hoy
+     * Método que lista todas las actividades (reservas) con fecha a partir de hoy.
+     * Filtra las reservas para mostrar solo las futuras.
      * @param model Modelo para pasar datos a la vista
-     * @return Vista con listado de actividades
+     * @return nombre de la vista "actividades/list"
      */
     @GetMapping
     public String listarActividades(Model model) {
+        // Obtiene todas las reservas del repositorio
         List<Reserva> reservas = embarcacionAlquilerReservaRepo.findAllReservas();
+        // Obtiene la fecha actual
         LocalDate hoy = LocalDate.now();
+        // Filtra las reservas que tengan una fecha igual o posterior a hoy
         List<Reserva> reservasValidas = reservas.stream()
             .filter(r -> !r.getFecha().isBefore(hoy))
             .toList();
+        // Añade las reservas válidas al modelo
         model.addAttribute("actividades", reservasValidas);
+        // Retorna el nombre de la vista
         return "actividades/list";
     }
 
     /**
-     * Mostrar formulario para nueva reserva de actividad.
-     * @return Vista del formulario
+     * Método que muestra el formulario para crear una nueva reserva (actividad).
+     * @return nombre de la vista "actividades/nueva-reserva"
      */
     @GetMapping("/nueva-reserva")
     public String mostrarFormularioNuevaActividad() {
+        // Retorna la vista del formulario para nueva reserva
         return "actividades/nueva-reserva";
     }
 
     /**
-     * REST endpoint para obtener embarcaciones disponibles con patrón.
-     * @return Lista de embarcaciones que pueden ser reservadas
+     * Método que obtiene las embarcaciones disponibles para una fecha específica.
+     * Solo retorna embarcaciones que tengan patrón asignado y estén disponibles.
+     * @param payload Mapa con la fecha de la reserva solicitada
+     * @return ResponseEntity con la lista de embarcaciones disponibles
      */
     @PostMapping("/api/embarcaciones-disponibles")
     @ResponseBody
     public ResponseEntity<?> obtenerEmbarcacionesDisponibles(@RequestBody Map<String, String> payload) {
+        // Extrae la fecha del payload como String
         String fechaStr = payload.get("fecha");
+        // Convierte el String de fecha a LocalDate
         LocalDate fecha = LocalDate.parse(fechaStr);
         
+        // Obtiene todas las embarcaciones del repositorio
         List<Embarcacion> embarcaciones = embarcacionAlquilerReservaRepo.findAllEmbarcaciones();
+        // Filtra las embarcaciones que tengan patrón asignado y estén disponibles en la fecha
         List<Embarcacion> conPatron = embarcaciones.stream()
             .filter(e -> e.getPatronId() != null && !e.getPatronId().isEmpty())
             .filter(e -> estaDisponibleEnFecha(e.getMatricula(), fecha))
             .toList();
         
+        // Retorna la lista de embarcaciones disponibles como respuesta JSON
         return ResponseEntity.ok(conPatron);
     }
 
     /**
-     * REST endpoint para reservar actividad.
-     * Valida disponibilidad, patrón asignado, capacidad y edad del socio.
-     * Añade validación de fecha (no puede ser anterior a hoy)
+     * Método que procesa una solicitud de reserva de actividad.
+     * Valida todos los datos del socio, embarcación y disponibilidad antes de crear la reserva.
+     * @param payload Mapa con los datos de la reserva (DNI, matrícula, fecha, plazas, propósito)
+     * @return ResponseEntity con el resultado de la operación
      */
     @PostMapping("/api/actividades/reservar")
     @ResponseBody
     public ResponseEntity<?> reservarActividad(@RequestBody Map<String, Object> payload) {
         try {
+            // Extrae y limpia el DNI del socio del payload
             String dniSocio = ((String) payload.get("dniSocio")).trim();
+            // Extrae y limpia la matrícula de la embarcación del payload
             String matricula = ((String) payload.get("matricula")).trim();
+            // Extrae la fecha de la reserva del payload
             String fechaStr = (String) payload.get("fecha");
+            // Extrae el número de plazas del payload como entero
             int plazas = ((Number) payload.get("numPlazas")).intValue();
+            // Extrae y limpia el propósito de la reserva del payload
             String proposito = ((String) payload.get("proposito")).trim();
             
+            // Convierte la fecha String a LocalDate
             LocalDate fecha = LocalDate.parse(fechaStr);
+            // Obtiene la fecha actual
             LocalDate hoy = LocalDate.now();
             
+            // Valida que la fecha no sea anterior a hoy
             if (fecha.isBefore(hoy)) {
+                // Retorna error si la fecha es anterior a hoy
                 return ResponseEntity.badRequest().body(Map.of(
                     "error", "No se puede reservar una actividad con fecha anterior a hoy"
                 ));
             }
             
-            // Validación 1: Socio existe y es mayor de edad
+            // Busca el socio por DNI en el repositorio
             Socio socio = socioInscripcionRepo.findSocioByDni(dniSocio);
+            // Valida que el socio exista
             if (socio == null) {
+                // Retorna error si el socio no existe
                 return ResponseEntity.badRequest().body(Map.of(
                     "error", "El socio con DNI " + dniSocio + " no existe"
                 ));
             }
             
+            // Valida que el socio sea mayor de edad
             if (!esIndividuoMayorDeEdad(socio)) {
+                // Retorna error si el socio es menor de edad
                 return ResponseEntity.badRequest().body(Map.of(
                     "error", "El socio debe ser mayor de edad para reservar una actividad"
                 ));
             }
             
-            // Validación 2: Embarcación existe y tiene patrón
+            // Busca la embarcación por matrícula en el repositorio
             Embarcacion embarcacion = embarcacionAlquilerReservaRepo.findEmbarcacionByMatricula(matricula);
+            // Valida que la embarcación exista
             if (embarcacion == null) {
+                // Retorna error si la embarcación no existe
                 return ResponseEntity.badRequest().body(Map.of(
                     "error", "La embarcación con matrícula " + matricula + " no existe"
                 ));
             }
             
+            // Valida que la embarcación tenga un patrón asignado
             if (embarcacion.getPatronId() == null || embarcacion.getPatronId().isEmpty()) {
+                // Retorna error si no hay patrón asignado
                 return ResponseEntity.badRequest().body(Map.of(
                     "error", "La embarcación " + matricula + " no tiene patrón asignado"
                 ));
             }
             
-            // Validación 3: Embarcación disponible en la fecha
+            // Valida que la embarcación esté disponible en la fecha solicitada
             if (!estaDisponibleEnFecha(matricula, fecha)) {
+                // Retorna error si no está disponible
                 return ResponseEntity.badRequest().body(Map.of(
                     "error", "La embarcación no está disponible en la fecha " + fecha
                 ));
             }
             
-            // Validación 4: Capacidad suficiente (descontar 1 plaza para el patrón)
+            // Calcula las plazas disponibles (total menos patrón)
             int plazasDisponibles = embarcacion.getPlazas() - 1;
+            // Valida que haya suficientes plazas disponibles
             if (plazas > plazasDisponibles) {
+                // Retorna error si no hay suficientes plazas
                 return ResponseEntity.badRequest().body(Map.of(
                     "error", "Plazas insuficientes. Disponibles: " + plazasDisponibles + ", solicitadas: " + plazas
                 ));
             }
             
+            // Crea una nueva reserva
             Reserva reserva = new Reserva();
+            // Asigna un ID único a la reserva
             reserva.setReservaId(generarIdReserva());
+            // Asigna el DNI del socio a la reserva
             reserva.setDni(dniSocio);
+            // Asigna la matrícula de la embarcación a la reserva
             reserva.setMatricula(matricula);
+            // Asigna la fecha de la reserva
             reserva.setFecha(fecha);
+            // Asigna el número de plazas de la reserva
             reserva.setPlazas(plazas);
+            // Asigna el propósito de la reserva
             reserva.setProposito(proposito);
-            reserva.setPrecio(plazas * 40.0f); // 40€ por persona
+            // Calcula el precio total (40 euros por plaza)
+            reserva.setPrecio(plazas * 40.0f);
             
+            // Añade la reserva al repositorio
             embarcacionAlquilerReservaRepo.addReserva(reserva);
             
+            // Retorna éxito con los detalles de la reserva creada
             return ResponseEntity.ok(Map.of(
                 "success", true,
                 "mensaje", "Reserva realizada exitosamente",
@@ -168,7 +222,9 @@ public class ActividadesController {
             ));
             
         } catch (Exception e) {
+            // Imprime el error en la consola para debugging
             e.printStackTrace();
+            // Retorna error genérico con el mensaje de excepción
             return ResponseEntity.badRequest().body(Map.of(
                 "error", "Error al procesar la reserva: " + e.getMessage()
             ));
@@ -176,68 +232,86 @@ public class ActividadesController {
     }
 
     /**
-     * Comprueba si una embarcación está disponible en una fecha.
-     * No debe haber reservas ni alquileres en esa fecha.
+     * Método privado que verifica si una embarcación está disponible en una fecha específica.
+     * Comprueba tanto reservas como alquileres para determinar disponibilidad.
+     * @param matricula Matrícula de la embarcación a verificar
+     * @param fecha Fecha para la que se desea comprobar disponibilidad
+     * @return true si la embarcación está disponible, false en caso contrario
      */
     private boolean estaDisponibleEnFecha(String matricula, LocalDate fecha) {
+        // Obtiene todas las reservas del repositorio
         List<Reserva> reservas = embarcacionAlquilerReservaRepo.findAllReservas();
+        // Verifica si existe una reserva para la embarcación en esa fecha exacta
         boolean hasReservaEnFecha = reservas.stream()
             .anyMatch(r -> r.getMatricula().equals(matricula) && r.getFecha().equals(fecha));
         
+        // Si hay una reserva en esa fecha, la embarcación no está disponible
         if (hasReservaEnFecha) return false;
         
+        // Obtiene todos los alquileres del repositorio
         List<Alquiler> alquileres = embarcacionAlquilerReservaRepo.findAllAlquileres();
+        // Verifica si existe un alquiler que cubra la fecha solicitada
         boolean hasAlquilerEnFecha = alquileres.stream()
             .anyMatch(a -> a.getMatricula().equals(matricula) && 
                           a.getFechaInicio() != null && a.getFechaFin() != null &&
                           !fecha.isBefore(a.getFechaInicio()) && !fecha.isAfter(a.getFechaFin()));
         
+        // Retorna false si hay alquiler en esa fecha, true si la embarcación está disponible
         return !hasAlquilerEnFecha;
     }
 
     /**
-     * Comprueba si un socio es un individuo mayor de edad.
-     * Mayor de edad = nació hace más de 18 años.
+     * Método privado que verifica si un socio es mayor de edad.
+     * @param socio Socio a verificar
+     * @return true si el socio es mayor de 18 años, false en caso contrario
      */
     private boolean esIndividuoMayorDeEdad(Socio socio) {
+        // Valida que el socio tenga una fecha de nacimiento
         if (socio.getFechaNacimiento() == null) {
+            // Retorna false si no hay fecha de nacimiento
             return false;
         }
         
+        // Calcula el período entre la fecha de nacimiento y hoy
         Period periodo = Period.between(socio.getFechaNacimiento(), LocalDate.now());
+        // Retorna true si el socio tiene 18 años o más
         return periodo.getYears() >= 18;
     }
 
     /**
-     * Genera un ID único para la reserva de forma secuencial.
-     * Sistema mejorado: asigna el ID secuencial más bajo disponible,
-     * reutilizando espacios dejados por eliminaciones anteriores.
-     * Esto asegura que los IDs sean contiguos desde cero.
+     * Método privado que genera un ID único para una nueva reserva.
+     * Busca el primer hueco disponible en la secuencia de IDs.
+     * @return ID único para la nueva reserva
      */
     private int generarIdReserva() {
+        // Obtiene todas las reservas del repositorio
         List<Reserva> todasLasReservas = embarcacionAlquilerReservaRepo.findAllReservas();
         
+        // Si no hay reservas, retorna 0 como primer ID
         if (todasLasReservas.isEmpty()) {
-            return 0; // Comenzar desde 0
+            return 0;
         }
         
-        // Ordenar IDs existentes
+        // Extrae todos los IDs existentes y los ordena
         int[] idsExistentes = todasLasReservas.stream()
             .mapToInt(Reserva::getReservaId)
             .sorted()
             .toArray();
         
-        // Buscar el primer hueco disponible o el siguiente ID
+        // Busca el primer hueco en la secuencia de IDs
         for (int i = 0; i <= idsExistentes.length; i++) {
             if (i < idsExistentes.length) {
+                // Si el ID actual no es igual a i, entonces i es el primer hueco
                 if (idsExistentes[i] != i) {
-                    return i; // Encontrado hueco
+                    return i;
                 }
             } else {
-                return i; // Siguiente ID secuencial
+                // Si llegamos al final, retorna el siguiente ID disponible
+                return i;
             }
         }
         
+        // Por defecto, retorna 0
         return 0;
     }
 }

@@ -8,6 +8,7 @@
     <link rel="stylesheet" th:href="@{/css/styles.css}">
 </head>
 <body>
+    <!-- Header con navegación -->
     <header>
         <div class="container">
             <div class="logo">⛵ Club Náutico</div>
@@ -21,9 +22,11 @@
     <main class="container">
         <h1 class="mt-3 mb-3">Añadir Viajero al Alquiler</h1>
 
+        <!-- Mensajes de error y éxito -->
         <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
         <div th:if="${success}" class="alert alert-success" th:text="${success}"></div>
 
+        <!-- Tarjeta con información del alquiler -->
         <div class="card mb-3">
             <h3>Información del Alquiler</h3>
             <p><strong>ID Alquiler:</strong> <span th:text="${alquiler.alquilerId}"></span></p>
@@ -35,14 +38,18 @@
             <p><strong>Plazas Disponibles:</strong> <span th:text="${plazasDisponibles}"></span></p>
         </div>
 
+        <!-- Formulario para añadir viajero (solo si hay plazas disponibles) -->
         <div th:if="${plazasDisponibles > 0}">
             <form method="post" th:action="@{/alquileres/anadir-viajero}">
+                <!-- Campo oculto con ID del alquiler -->
                 <input type="hidden" name="alquilerId" th:value="${alquiler.alquilerId}" />
                 
+                <!-- Selector de socio -->
                 <div class="form-group">
                     <label for="dniSocio">Seleccionar Socio:</label>
                     <select id="dniSocio" name="dniSocio" class="form-control" required>
                         <option value="">-- Seleccione un socio --</option>
+                        <!-- Iteración sobre socios disponibles -->
                         <option th:each="socio : ${sociosDisponibles}" 
                                 th:value="${socio.dni}" 
                                 th:text="${socio.nombre + ' ' + socio.apellidos + ' (DNI: ' + socio.dni + ')'}">
@@ -50,6 +57,7 @@
                     </select>
                 </div>
 
+                <!-- Botones de acción -->
                 <div class="btn-group mt-3">
                     <button type="submit" class="btn btn-primary">Añadir Viajero</button>
                     <a th:href="@{/alquileres}" class="btn btn-secondary">Cancelar</a>
@@ -57,10 +65,12 @@
             </form>
         </div>
 
+        <!-- Mensaje cuando no hay plazas disponibles -->
         <div th:unless="${plazasDisponibles > 0}" class="alert alert-warning mt-3">
             No hay plazas disponibles en este alquiler. Todas las plazas están ocupadas.
         </div>
 
+        <!-- Mensaje cuando no hay socios disponibles -->
         <div th:if="${sociosDisponibles.size() == 0 && plazasDisponibles > 0}" class="alert alert-info mt-3">
             No hay socios disponibles para añadir. Todos los socios ya están registrados como viajeros en este alquiler.
         </div>

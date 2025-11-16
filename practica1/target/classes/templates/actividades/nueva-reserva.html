@@ -7,15 +7,18 @@
     <title>Reservar Actividad - Club Náutico</title>
     <link rel="stylesheet" th:href="@{/css/styles.css}">
     <style>
+        /* Estilos para grupos de formulario */
         .form-group { margin-bottom: 1rem; }
         .form-group label { display: block; margin-bottom: 0.5rem; font-weight: bold; }
         .form-group input, .form-group textarea, .form-group select { width: 100%; padding: 0.5rem; border: 1px solid #ccc; border-radius: 4px; }
+        /* Estilos para mensajes de error y éxito */
         .error-message { color: #e74c3c; margin-top: 0.5rem; display: none; }
         .success-message { color: #27ae60; margin-top: 0.5rem; display: none; }
         .loading { display: none; }
     </style>
 </head>
 <body>
+    <!-- Header con navegación -->
     <header>
         <div class="container">
             <div class="logo">⛵ Club Náutico</div>
@@ -30,13 +33,16 @@
         <h1 class="mt-3 mb-3">Reservar Nueva Actividad</h1>
         <p class="text-light" style="color: #7f8c8d;">Precio: 40€ por persona</p>
 
+        <!-- Formulario de reserva con validación JavaScript -->
         <form id="reservaForm" class="mt-3">
             <div class="form-row">
+                <!-- Campo para DNI del socio -->
                 <div class="form-group">
                     <label for="dniSocio">DNI del Socio *</label>
                     <input type="text" id="dniSocio" name="dniSocio" placeholder="Ej: 12345678A" required/>
                     <div class="error-message" id="errorDni"></div>
                 </div>
+                <!-- Selector de embarcación (se carga dinámicamente según fecha) -->
                 <div class="form-group">
                     <label for="matricula">Matrícula de la Embarcación (con Patrón) *</label>
                     <select id="matricula" name="matricula" required>
@@ -47,12 +53,13 @@
             </div>
 
             <div class="form-row">
+                <!-- Campo de fecha con validación para evitar fechas pasadas -->
                 <div class="form-group">
                     <label for="fecha">Fecha de la Actividad *</label>
-                    <!-- Añadido atributo min para prevenir fechas pasadas -->
                     <input type="date" id="fecha" name="fecha" th:min="${#dates.format(#dates.createNow(), 'yyyy-MM-dd')}" required/>
                     <div class="error-message" id="errorFecha"></div>
                 </div>
+                <!-- Campo para número de plazas -->
                 <div class="form-group">
                     <label for="numPlazas">Número de Plazas *</label>
                     <input type="number" id="numPlazas" name="numPlazas" min="1" max="20" required/>
@@ -60,12 +67,14 @@
                 </div>
             </div>
 
+            <!-- Campo de texto para propósito de la actividad -->
             <div class="form-group">
                 <label for="proposito">Propósito de la Actividad *</label>
                 <textarea id="proposito" name="proposito" placeholder="Ej: Visita a la isla de Tabarca, Comida en alta mar, etc." required></textarea>
                 <div class="error-message" id="errorProposito"></div>
             </div>
 
+            <!-- Información sobre restricciones y reglas -->
             <div class="alert alert-info mt-3">
                 ℹ️ <strong>Información:</strong> 
                 <ul style="margin-top: 0.5rem; padding-left: 1.5rem;">
@@ -74,18 +83,20 @@
                     <li>Precio fijo de 40€ por persona</li>
                     <li>Actividades de un único día</li>
                     <li>Debe ser mayor de edad para reservar</li>
-                    <!-- Información sobre restricción de fechas -->
                     <li>No se pueden reservar actividades con fecha anterior a hoy</li>
                 </ul>
             </div>
 
+            <!-- Visualización del precio total calculado -->
             <div id="precioTotal" style="font-size: 1.2rem; font-weight: bold; margin: 1rem 0; display: none;">
                 Precio Total: <span id="precioTotalValue">0</span>€
             </div>
 
+            <!-- Mensajes de error y éxito -->
             <div class="error-message" id="errorGeneral" style="display: none; background: #ffe6e6; padding: 1rem; border-radius: 4px; margin: 1rem 0;"></div>
             <div class="success-message" id="successMessage" style="display: none; background: #e6ffe6; padding: 1rem; border-radius: 4px; margin: 1rem 0;"></div>
 
+            <!-- Botones de acción -->
             <div class="btn-group">
                 <button type="submit" class="btn btn-primary" id="btnSubmit">✓ Reservar Actividad</button>
                 <a th:href="@{/actividades}" class="btn btn-secondary">← Cancelar</a>
@@ -98,15 +109,21 @@
     </footer>
 
     <script>
+        // Establecer fecha mínima como hoy al cargar la página
         document.addEventListener('DOMContentLoaded', function() {
             const today = new Date().toISOString().split('T')[0];
             document.getElementById('fecha').min = today;
         });
 
+        // Event listeners para funcionalidad dinámica
         document.getElementById('fecha').addEventListener('change', cargarEmbarcacionesDisponibles);
         document.getElementById('numPlazas').addEventListener('change', actualizarPrecio);
         document.getElementById('reservaForm').addEventListener('submit', enviarReserva);
 
+        /**
+         * Carga embarcaciones disponibles según la fecha seleccionada
+         * Realiza petición AJAX al backend para obtener embarcaciones con patrón
+         */
         function cargarEmbarcacionesDisponibles() {
             const fecha = document.getElementById('fecha').value;
             if (!fecha) return;
@@ -130,6 +147,10 @@
             .catch(e => console.error('Error cargando embarcaciones:', e));
         }
 
+        /**
+         * Actualiza el precio total basado en el número de plazas
+         * Precio fijo: 40€ por persona
+         */
         function actualizarPrecio() {
             const plazas = parseInt(document.getElementById('numPlazas').value) || 0;
             if (plazas > 0) {
@@ -141,12 +162,18 @@
             }
         }
 
+        /**
+         * Envía el formulario de reserva al backend
+         * Maneja la respuesta y muestra mensajes de éxito o error
+         */
         function enviarReserva(e) {
             e.preventDefault();
             
+            // Ocultar mensajes previos
             document.getElementById('errorGeneral').style.display = 'none';
             document.getElementById('successMessage').style.display = 'none';
             
+            // Recopilar datos del formulario
             const formData = {
                 dniSocio: document.getElementById('dniSocio').value,
                 matricula: document.getElementById('matricula').value,
@@ -155,9 +182,11 @@
                 proposito: document.getElementById('proposito').value
             };
 
+            // Deshabilitar botón durante envío
             document.getElementById('btnSubmit').disabled = true;
             document.getElementById('btnSubmit').textContent = 'Procesando...';
 
+            // Petición POST al backend
             fetch('/actividades/api/actividades/reservar', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -166,12 +195,14 @@
             .then(r => r.json())
             .then(data => {
                 if (data.success) {
+                    // Mostrar mensaje de éxito y redirigir
                     document.getElementById('successMessage').textContent = data.mensaje + ' (ID: ' + data.reservaId + ')';
                     document.getElementById('successMessage').style.display = 'block';
                     setTimeout(() => {
                         window.location.href = '/actividades';
                     }, 2000);
                 } else {
+                    // Mostrar mensaje de error
                     document.getElementById('errorGeneral').textContent = data.error;
                     document.getElementById('errorGeneral').style.display = 'block';
                     document.getElementById('btnSubmit').disabled = false;
@@ -179,6 +210,7 @@
                 }
             })
             .catch(e => {
+                // Manejo de errores de red
                 document.getElementById('errorGeneral').textContent = 'Error: ' + e.message;
                 document.getElementById('errorGeneral').style.display = 'block';
                 document.getElementById('btnSubmit').disabled = false;

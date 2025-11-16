@@ -8,6 +8,7 @@
     <link rel="stylesheet" th:href="@{/css/styles.css}">
 </head>
 <body>
+    <!-- Header con navegación principal del club -->
     <header>
         <div class="container">
             <div class="logo">⛵ Club Náutico</div>
@@ -21,16 +22,20 @@
     <main class="container">
         <h1 class="mt-3 mb-3">Actividades del Club</h1>
         
+        <!-- Grupo de botones para acciones principales -->
         <div class="btn-group mb-3">
+            <!-- Botón para crear una nueva actividad -->
             <a th:href="@{/actividades/nueva-reserva}" class="btn btn-primary">+ Nueva Actividad</a>
+            <!-- Botón para volver al inicio -->
             <a th:href="@{/}" class="btn btn-secondary">← Volver</a>
         </div>
 
-        <!-- Display reservations in a formatted table -->
+        <!-- Tabla que muestra todas las actividades si existen -->
         <div th:if="${actividades != null && actividades.size() > 0}">
             <table>
                 <thead>
                     <tr>
+                        <!-- Columnas de la tabla -->
                         <th>ID Reserva</th>
                         <th>DNI Socio</th>
                         <th>Embarcación</th>
@@ -42,15 +47,19 @@
                     </tr>
                 </thead>
                 <tbody>
+                    <!-- Iteración sobre cada actividad -->
                     <tr th:each="act : ${actividades}">
                         <td th:text="${act.reservaId}">---</td>
                         <td th:text="${act.dni}">---</td>
                         <td th:text="${act.matricula}">---</td>
                         <td th:text="${act.proposito}">---</td>
+                        <!-- Formato de fecha en dd/MM/yyyy -->
                         <td th:text="${#temporals.format(act.fecha, 'dd/MM/yyyy')}">---</td>
                         <td th:text="${act.plazas}">---</td>
+                        <!-- Precio con símbolo de euro -->
                         <td th:text="'€' + ${act.precio}">---</td>
                         <td>
+                            <!-- Etiqueta de estado confirmada -->
                             <span style="background-color: #2ecc71; color: white; padding: 0.25rem 0.75rem; border-radius: 4px; font-size: 0.85rem;">Confirmada</span>
                         </td>
                     </tr>
@@ -58,11 +67,13 @@
             </table>
         </div>
 
+        <!-- Mensaje cuando no hay actividades registradas -->
         <div th:unless="${actividades != null && actividades.size() > 0}" class="alert alert-info mt-3">
             No hay actividades registradas aún.
         </div>
     </main>
 
+    <!-- Footer con copyright -->
     <footer>
         <p>&copy; 2025 Club Náutico - Gestión de Embarcaciones</p>
     </footer>

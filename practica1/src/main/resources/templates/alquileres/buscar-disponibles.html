@@ -8,6 +8,7 @@
     <link rel="stylesheet" th:href="@{/css/styles.css}">
 </head>
 <body>
+    <!-- Header con navegación -->
     <header>
         <div class="container">
             <div class="logo">⛵ Club Náutico</div>
@@ -22,28 +23,32 @@
         <h1 class="mt-3 mb-3">Buscar Embarcaciones Disponibles</h1>
         <p class="text-light" style="color: #7f8c8d;">Busque embarcaciones disponibles en el rango de fechas seleccionado</p>
 
-        <!-- Actualizado action para usar el endpoint correcto -->
+        <!-- Formulario de búsqueda por fechas -->
         <form th:action="@{/alquileres/buscar-disponibles-resultados}" method="get" class="mt-3">
             <div class="form-row">
+                <!-- Campo de fecha de inicio -->
                 <div class="form-group">
                     <label for="desde">Fecha de Inicio *</label>
                     <input type="date" id="desde" name="desde" th:value="${desde}" required/>
                 </div>
+                <!-- Campo de fecha de fin -->
                 <div class="form-group">
                     <label for="hasta">Fecha de Fin *</label>
                     <input type="date" id="hasta" name="hasta" th:value="${hasta}" required/>
                 </div>
             </div>
 
+            <!-- Botones de acción -->
             <div class="btn-group">
                 <button type="submit" class="btn btn-primary">🔍 Buscar Disponibles</button>
                 <a th:href="@{/alquileres}" class="btn btn-secondary">← Cancelar</a>
             </div>
         </form>
 
-        <!-- Mostrar mensaje de error si existe -->
+        <!-- Mensaje de error si existe -->
         <div th:if="${error}" class="alert alert-danger mt-3" th:text="${error}"></div>
 
+        <!-- Tabla de resultados si hay embarcaciones disponibles -->
         <div th:if="${disponibles != null && disponibles.size() > 0}" class="mt-3">
             <h2 style="color: #003d6b; margin-bottom: 1rem;">Embarcaciones Disponibles</h2>
             <p style="color: #7f8c8d; margin-bottom: 1rem;">
@@ -62,22 +67,27 @@
                     </tr>
                 </thead>
                 <tbody>
+                    <!-- Iteración sobre embarcaciones disponibles -->
                     <tr th:each="emb : ${disponibles}">
                         <td th:text="${emb.matricula}">---</td>
                         <td th:text="${emb.nombre}">---</td>
                         <td th:text="${emb.tipo}">---</td>
                         <td th:text="${emb.plazas}">---</td>
+                        <!-- Dimensiones: eslora × manga × calado -->
                         <td th:text="${emb.eslora} + 'm × ' + ${emb.manga} + 'm × ' + ${emb.calado} + 'm'">---</td>
                         <td>
+                            <!-- Badge para patrón asignado o sin asignar -->
                             <span th:if="${emb.patronId}" th:text="${emb.patronId}" style="background: #2ecc71; color: white; padding: 0.25rem 0.5rem; border-radius: 4px;"></span>
                             <span th:unless="${emb.patronId}" style="background: #95a5a6; color: white; padding: 0.25rem 0.5rem; border-radius: 4px;">Sin asignar</span>
                         </td>
+                        <!-- Cálculo de precio: plazas × 20€/día -->
                         <td>€<span th:text="${emb.plazas * 20}">---</span>/día</td>
                     </tr>
                 </tbody>
             </table>
         </div>
 
+        <!-- Mensaje cuando no hay embarcaciones disponibles -->
         <div th:if="${disponibles != null && disponibles.size() == 0}" class="alert alert-warning mt-3">
             No hay embarcaciones disponibles en las fechas seleccionadas.
         </div>
