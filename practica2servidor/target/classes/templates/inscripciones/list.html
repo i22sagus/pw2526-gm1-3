@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Listado de Inscripciones - Club Náutico</title>
+    <link rel="stylesheet" th:href="@{/css/styles.css}">
+</head>
+<body>
+    <header>
+        <div class="container">
+            <div class="logo">⛵ Club Náutico</div>
+            <nav>
+                <a th:href="@{/}">Inicio</a>
+                <a th:href="@{/socios}">Socios</a>
+                <a th:href="@{/inscripciones}">Inscripciones</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="container">
+        <h1 class="mt-3 mb-3">Listado de Inscripciones</h1>
+        
+        <!-- Removed "Nueva Inscripción" button as requested -->
+        <div class="btn-group mb-3">
+            <a th:href="@{/}" class="btn btn-secondary">← Volver</a>
+        </div>
+
+        <!-- Enhanced table to show member information -->
+        <div th:if="${inscripcionesConSocios != null && inscripcionesConSocios.size() > 0}">
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Tipo</th>
+                        <th>Titular</th>
+                        <th>DNI Titular</th>
+                        <th>Miembros</th>
+                        <th>Cuota Anual</th>
+                        <th>Fecha Creación</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="item : ${inscripcionesConSocios}">
+                        <td th:text="${item.inscripcion.inscripcionId}">---</td>
+                        <td>
+                            <span th:if="${item.inscripcion.tipo == 'individual'}" 
+                                  style="background-color: #d1ecf1; color: #0c5460; padding: 0.25rem 0.75rem; border-radius: 4px; font-weight: 600;">
+                                Individual
+                            </span>
+                            <span th:if="${item.inscripcion.tipo == 'familiar'}" 
+                                  style="background-color: #d4edda; color: #155724; padding: 0.25rem 0.75rem; border-radius: 4px; font-weight: 600;">
+                                Familiar
+                            </span>
+                        </td>
+                        <td th:text="${item.titular != null ? item.titular.nombre + ' ' + item.titular.apellidos : 'Sin titular'}">---</td>
+                        <td th:text="${item.titular != null ? item.titular.dni : '---'}">---</td>
+                        <td>
+                            <strong th:text="${item.socios.size()}">0</strong> 
+                            <span th:if="${item.numFamiliares > 0}" style="color: #7f8c8d;">
+                                (1 titular + <span th:text="${item.numFamiliares}">0</span> familiar<span th:if="${item.numFamiliares > 1}">es</span>)
+                            </span>
+                            <span th:if="${item.numFamiliares == 0}" style="color: #7f8c8d;">
+                                (solo titular)
+                            </span>
+                        </td>
+                        <td th:text="'€' + ${item.inscripcion.cuota}">---</td>
+                        <td th:text="${item.inscripcion.fechaCreacion}">---</td>
+                        <td>
+                            <a th:href="@{/inscripciones/{id}(id=${item.inscripcion.inscripcionId})}" 
+                               class="btn btn-primary" 
+                               style="font-size: 0.9rem; padding: 0.5rem 1rem;">
+                                Ver Detalles
+                            </a>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div th:unless="${inscripcionesConSocios != null && inscripcionesConSocios.size() > 0}" class="alert alert-info mt-3">
+            No hay inscripciones registradas aún.
+        </div>
+
+        <div th:if="${error}" class="alert alert-error mt-3">
+            <strong>Error:</strong> <span th:text="${error}"></span>
+        </div>
+    </main>
+
+    <footer>
+        <p>&copy; 2025 Club Náutico - Gestión de Embarcaciones</p>
+    </footer>
+</body>
+</html>

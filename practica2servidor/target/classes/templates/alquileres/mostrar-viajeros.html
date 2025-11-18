@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Viajeros del Alquiler - Club Náutico</title>
+    <link rel="stylesheet" th:href="@{/css/styles.css}">
+</head>
+<body>
+    <header>
+        <div class="container">
+            <div class="logo">⛵ Club Náutico</div>
+            <nav>
+                <a th:href="@{/}">Inicio</a>
+                <a th:href="@{/alquileres}">Alquileres</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="container">
+        <h1 class="mt-3 mb-3">Viajeros del Alquiler</h1>
+
+        <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
+
+        <div class="card mb-3">
+            <h3>Información del Alquiler</h3>
+            <p><strong>ID Alquiler:</strong> <span th:text="${alquiler.alquilerId}"></span></p>
+            <p><strong>Matrícula:</strong> <span th:text="${alquiler.matricula}"></span></p>
+            <p><strong>Fecha Inicio:</strong> <span th:text="${alquiler.fechaInicio}"></span></p>
+            <p><strong>Fecha Fin:</strong> <span th:text="${alquiler.fechaFin}"></span></p>
+            <p><strong>Plazas:</strong> <span th:text="${alquiler.plazas}"></span></p>
+        </div>
+
+        <div class="card mb-3" th:if="${patron != null}">
+            <h3>Patrón de la Embarcación</h3>
+            <table>
+                <thead>
+                    <tr>
+                        <th>DNI</th>
+                        <th>Nombre</th>
+                        <th>Apellidos</th>
+                        <th>Tipo</th>
+                        <th>Fecha Título</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td th:text="${patron.dniPatron}">---</td>
+                        <td th:text="${patron.nombre}">---</td>
+                        <td th:text="${patron.apellidos}">---</td>
+                        <td th:text="${patron.tipo}">---</td>
+                        <td th:text="${patron.fechaTitulo}">---</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="card mb-3">
+            <h3>Viajeros Registrados</h3>
+            <div th:if="${viajeros != null && viajeros.size() > 0}">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>DNI</th>
+                            <th>Nombre</th>
+                            <th>Apellidos</th>
+                            <th>Título Patrón</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="viajero : ${viajeros}">
+                            <td th:text="${viajero.dni}">---</td>
+                            <td th:text="${viajero.nombre}">---</td>
+                            <td th:text="${viajero.apellidos}">---</td>
+                            <td th:text="${viajero.tituloPatron ? 'Sí' : 'No'}">---</td>
+                            <td>
+                                <form method="post" th:action="@{/alquileres/eliminar-viajero}" style="display: inline;">
+                                    <input type="hidden" name="alquilerId" th:value="${alquiler.alquilerId}" />
+                                    <input type="hidden" name="dniSocio" th:value="${viajero.dni}" />
+                                    <button type="submit" class="btn btn-danger btn-sm" 
+                                            onclick="return confirm('¿Está seguro de eliminar este viajero?')">
+                                        Eliminar
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div th:unless="${viajeros != null && viajeros.size() > 0}" class="alert alert-info">
+                No hay viajeros registrados en este alquiler.
+            </div>
+        </div>
+
+        <div class="btn-group mb-3">
+            <a th:href="@{/alquileres/anadir-viajero(alquilerId=${alquiler.alquilerId})}" 
+               class="btn btn-primary">+ Añadir Viajero</a>
+            <a th:href="@{/alquileres}" class="btn btn-secondary">← Volver a Alquileres</a>
+        </div>
+    </main>
+
+    <footer>
+        <p>&copy; 2025 Club Náutico - Gestión de Embarcaciones</p>
+    </footer>
+</body>
+</html>

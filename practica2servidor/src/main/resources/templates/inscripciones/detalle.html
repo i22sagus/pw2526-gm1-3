@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Detalle de Inscripción - Club Náutico</title>
+    <link rel="stylesheet" th:href="@{/css/styles.css}">
+    <style>
+        .socio-card {
+            background: white;
+            border-radius: 8px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            border-left: 4px solid var(--primary-light);
+        }
+        
+        .socio-card.titular {
+            border-left-color: var(--success-color);
+            background: linear-gradient(to right, #f0fff4 0%, white 10%);
+        }
+        
+        .socio-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+            padding-bottom: 0.75rem;
+            border-bottom: 2px solid var(--neutral-light);
+        }
+        
+        .socio-nombre {
+            font-size: 1.3rem;
+            font-weight: 600;
+            color: var(--primary-dark);
+        }
+        
+        .badge {
+            padding: 0.35rem 0.75rem;
+            border-radius: 4px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+        
+        .badge-titular {
+            background-color: var(--success-color);
+            color: white;
+        }
+        
+        .badge-familiar {
+            background-color: var(--primary-light);
+            color: white;
+        }
+        
+        .badge-patron {
+            background-color: var(--warning-color);
+            color: white;
+            margin-left: 0.5rem;
+        }
+        
+        .socio-info {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+        }
+        
+        .info-item {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .info-label {
+            font-size: 0.85rem;
+            color: var(--text-light);
+            font-weight: 600;
+            text-transform: uppercase;
+            margin-bottom: 0.25rem;
+        }
+        
+        .info-value {
+            font-size: 1rem;
+            color: var(--text-dark);
+        }
+        
+        .inscripcion-summary {
+            background: linear-gradient(135deg, var(--primary-dark) 0%, var(--primary-light) 100%);
+            color: white;
+            padding: 2rem;
+            border-radius: 8px;
+            margin-bottom: 2rem;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+        }
+        
+        .inscripcion-summary h2 {
+            margin-bottom: 1rem;
+        }
+        
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 1.5rem;
+            margin-top: 1rem;
+        }
+        
+        .summary-item {
+            text-align: center;
+        }
+        
+        .summary-value {
+            font-size: 2rem;
+            font-weight: bold;
+            margin-bottom: 0.25rem;
+        }
+        
+        .summary-label {
+            font-size: 0.9rem;
+            opacity: 0.9;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="container">
+            <div class="logo">⛵ Club Náutico</div>
+            <nav>
+                <a th:href="@{/}">Inicio</a>
+                <a th:href="@{/socios}">Socios</a>
+                <a th:href="@{/inscripciones}">Inscripciones</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="container">
+        <div class="btn-group mb-3">
+            <a th:href="@{/inscripciones}" class="btn btn-secondary">← Volver al Listado</a>
+        </div>
+
+        <div th:if="${error}" class="alert alert-error">
+            <strong>Error:</strong> <span th:text="${error}"></span>
+        </div>
+
+        <div th:if="${inscripcion != null}">
+            <!-- Resumen de la inscripción -->
+            <div class="inscripcion-summary">
+                <h2>Inscripción #<span th:text="${inscripcion.inscripcionId}"></span></h2>
+                <div class="summary-grid">
+                    <div class="summary-item">
+                        <div class="summary-value" th:text="${inscripcion.tipo}">---</div>
+                        <div class="summary-label">Tipo</div>
+                    </div>
+                    <div class="summary-item">
+                        <div class="summary-value">€<span th:text="${inscripcion.cuota}">0</span></div>
+                        <div class="summary-label">Cuota Anual</div>
+                    </div>
+                    <div class="summary-item">
+                        <div class="summary-value" th:text="${totalSocios}">0</div>
+                        <div class="summary-label">Total Miembros</div>
+                    </div>
+                    <div class="summary-item">
+                        <div class="summary-value" th:text="${inscripcion.fechaCreacion}">---</div>
+                        <div class="summary-label">Fecha Creación</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Socio Titular -->
+            <h3 class="mb-2">Socio Titular</h3>
+            <div th:if="${titular != null}" class="socio-card titular">
+                <div class="socio-header">
+                    <div class="socio-nombre" th:text="${titular.nombre + ' ' + titular.apellidos}">---</div>
+                    <div>
+                        <span class="badge badge-titular">TITULAR</span>
+                        <span th:if="${titular.tituloPatron}" class="badge badge-patron">⚓ PATRÓN</span>
+                    </div>
+                </div>
+                <div class="socio-info">
+                    <div class="info-item">
+                        <span class="info-label">DNI</span>
+                        <span class="info-value" th:text="${titular.dni}">---</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">Fecha de Nacimiento</span>
+                        <span class="info-value" th:text="${titular.fechaNacimiento}">---</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">Dirección</span>
+                        <span class="info-value" th:text="${titular.direccion}">---</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">Fecha de Alta</span>
+                        <span class="info-value" th:text="${titular.fechaAlta}">---</span>
+                    </div>
+                </div>
+            </div>
+            <div th:unless="${titular != null}" class="alert alert-warning">
+                Esta inscripción no tiene un socio titular asignado.
+            </div>
+
+            <!-- Familiares -->
+            <div th:if="${familiares != null && familiares.size() > 0}">
+                <h3 class="mb-2 mt-3">Familiares (<span th:text="${familiares.size()}">0</span>)</h3>
+                <div th:each="familiar : ${familiares}" class="socio-card">
+                    <div class="socio-header">
+                        <div class="socio-nombre" th:text="${familiar.nombre + ' ' + familiar.apellidos}">---</div>
+                        <div>
+                            <span class="badge badge-familiar">FAMILIAR</span>
+                            <span th:if="${familiar.tituloPatron}" class="badge badge-patron">⚓ PATRÓN</span>
+                        </div>
+                    </div>
+                    <div class="socio-info">
+                        <div class="info-item">
+                            <span class="info-label">DNI</span>
+                            <span class="info-value" th:text="${familiar.dni}">---</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">Fecha de Nacimiento</span>
+                            <span class="info-value" th:text="${familiar.fechaNacimiento}">---</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">Dirección</span>
+                            <span class="info-value" th:text="${familiar.direccion}">---</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">Fecha de Alta</span>
+                            <span class="info-value" th:text="${familiar.fechaAlta}">---</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div th:if="${familiares == null || familiares.size() == 0}" class="alert alert-info mt-3">
+                Esta inscripción no tiene familiares asociados.
+            </div>
+        </div>
+    </main>
+
+    <footer>
+        <p>&copy; 2025 Club Náutico - Gestión de Embarcaciones</p>
+    </footer>
+</body>
+</html>

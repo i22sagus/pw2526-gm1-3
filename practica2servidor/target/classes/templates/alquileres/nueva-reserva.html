@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nueva Reserva de Alquiler - Club Náutico</title>
+    <link rel="stylesheet" th:href="@{/css/styles.css}">
+</head>
+<body>
+    <header>
+        <div class="container">
+            <div class="logo">⛵ Club Náutico</div>
+            <nav>
+                <a th:href="@{/}">Inicio</a>
+                <a th:href="@{/alquileres}">Alquileres</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="container">
+        <h1 class="mt-3 mb-3">Nueva Reserva de Alquiler</h1>
+        <p class="text-light" style="color: #7f8c8d;">Precio: 20€ por persona y día</p>
+
+        <!-- Mostrar mensajes de error o éxito -->
+        <div th:if="${error}" class="alert alert-danger mt-3" th:text="${error}"></div>
+        <div th:if="${success}" class="alert alert-success mt-3" th:text="${success}"></div>
+
+        <!-- Actualizado action y method para usar POST -->
+        <form th:action="@{/alquileres/alquilar}" method="post" class="mt-3">
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="dniSocio">DNI del Socio Titular (Patrón) *</label>
+                    <input type="text" id="dniSocio" name="dniSocio" placeholder="Ej: 12345678A" required/>
+                    <!-- Añadido select opcional con socios patrones -->
+                    <select th:if="${sociosPatrones != null && sociosPatrones.size() > 0}" 
+                            onchange="document.getElementById('dniSocio').value = this.value"
+                            style="margin-top: 0.5rem;">
+                        <option value="">-- Seleccionar socio patrón --</option>
+                        <option th:each="socio : ${sociosPatrones}" 
+                                th:value="${socio.dni}" 
+                                th:text="${socio.nombre + ' ' + socio.apellidos + ' (' + socio.dni + ')'}"
+                        ></option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="matricula">Matrícula de la Embarcación *</label>
+                    <input type="text" id="matricula" name="matricula" placeholder="Ej: MAR-2025-001" required/>
+                    <!-- Añadido select opcional con embarcaciones -->
+                    <select th:if="${embarcaciones != null && embarcaciones.size() > 0}" 
+                            onchange="document.getElementById('matricula').value = this.value"
+                            style="margin-top: 0.5rem;">
+                        <option value="">-- Seleccionar embarcación --</option>
+                        <option th:each="emb : ${embarcaciones}" 
+                                th:value="${emb.matricula}" 
+                                th:text="${emb.nombre + ' (' + emb.matricula + ') - ' + emb.plazas + ' plazas'}"
+                        ></option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="fechaInicio">Fecha de Inicio *</label>
+                    <input type="date" id="fechaInicio" name="fechaInicio" required/>
+                </div>
+                <div class="form-group">
+                    <label for="fechaFin">Fecha de Fin *</label>
+                    <input type="date" id="fechaFin" name="fechaFin" required/>
+                </div>
+                <div class="form-group">
+                    <label for="numPlazas">Número de Plazas *</label>
+                    <input type="number" id="numPlazas" name="numPlazas" min="1" required/>
+                </div>
+            </div>
+
+            <div class="alert alert-info mt-3">
+                ℹ️ <strong>Restricciones:</strong> 
+                <ul style="margin-top: 0.5rem; padding-left: 1.5rem;">
+                    <li>Octubre a Abril: máximo 3 días</li>
+                    <li>Mayo a Septiembre: 1 o 2 semanas (7 o 14 días)</li>
+                    <li>El socio titular debe tener título de patrón</li>
+                    <li>El socio titular navega (no cuenta el patrón empleado en las plazas)</li>
+                    <li>Precio: 20€ por persona al día</li>
+                </ul>
+            </div>
+
+            <div class="btn-group">
+                <button type="submit" class="btn btn-primary">✓ Realizar Reserva</button>
+                <a th:href="@{/alquileres}" class="btn btn-secondary">← Cancelar</a>
+            </div>
+        </form>
+    </main>
+
+    <footer>
+        <p>&copy; 2025 Club Náutico - Gestión de Embarcaciones</p>
+    </footer>
+</body>
+</html>
