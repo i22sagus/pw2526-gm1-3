@@ -11,19 +11,18 @@ package gm1_3.es.uco.pw.practica1.controller;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 // Importaciones para uso de colecciones
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
+
 
 // Importaciones de Spring Framework para controladores y respuestas HTTP
-import org.springframework.http.ResponseEntity;
+
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.ResponseBody;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 // Importaciones de clases de dominio para trabajar con datos
 import gm1_3.es.uco.pw.practica1.model.domain.Alquiler;
@@ -31,8 +30,9 @@ import gm1_3.es.uco.pw.practica1.model.domain.Embarcacion;
 import gm1_3.es.uco.pw.practica1.model.domain.Socio;
 import gm1_3.es.uco.pw.practica1.model.domain.Patron;
 // Importaciones de repositorios para acceso a base de datos
-import gm1_3.es.uco.pw.practica1.model.repository.EmbarcacionAlquilerReservaRepository;
-import gm1_3.es.uco.pw.practica1.model.repository.SocioInscripcionRepository;
+import gm1_3.es.uco.pw.practica1.model.repository.EmbarcacionRepository;
+import gm1_3.es.uco.pw.practica1.model.repository.AlquilerRepository;
+import gm1_3.es.uco.pw.practica1.model.repository.SocioRepository;
 import gm1_3.es.uco.pw.practica1.model.repository.PatronRepository;
 
 // Anotación que marca esta clase como controlador Spring MVC
@@ -42,25 +42,25 @@ import gm1_3.es.uco.pw.practica1.model.repository.PatronRepository;
 public class AlquileresController {
 
     // Repositorio para acceder a datos de embarcaciones, alquileres y reservas
-    private final EmbarcacionAlquilerReservaRepository alquilerRepo;
-    // Repositorio para acceder a datos de socios e inscripciones
-    private final SocioInscripcionRepository socioRepo;
-    // Repositorio para acceder a datos de patrones
+    private final EmbarcacionRepository embarcacionRepo;
+    private final AlquilerRepository alquilerRepo;
+    private final SocioRepository socioRepo;
     private final PatronRepository patronRepo;
 
     /**
      * Constructor del controlador que inyecta las dependencias de repositorios
      * mediante inyección de construcción. Esto permite acceder a los datos de la BD.
      */
-    public AlquileresController(EmbarcacionAlquilerReservaRepository alquilerRepo, 
-                                SocioInscripcionRepository socioRepo,
-                                PatronRepository patronRepo) {
+    public AlquileresController(EmbarcacionRepository embarcacionRepo, AlquilerRepository alquilerRepo, 
+                                SocioRepository socioRepo, PatronRepository patronRepo) {
         // Asigna el repositorio de alquileres a la variable de instancia
         this.alquilerRepo = alquilerRepo;
         // Asigna el repositorio de socios a la variable de instancia
         this.socioRepo = socioRepo;
         // Asigna el repositorio de patrones a la variable de instancia
         this.patronRepo = patronRepo;
+        // Asigna el repositorio de embarcaciones a la variable de instancia
+        this.embarcacionRepo = embarcacionRepo;
     }
 
     /**
@@ -125,7 +125,7 @@ public class AlquileresController {
             }
 
             // Obtiene todas las embarcaciones disponibles del sistema
-            List<Embarcacion> todasEmbarcaciones = alquilerRepo.findAllEmbarcaciones();
+            List<Embarcacion> todasEmbarcaciones = embarcacionRepo.findAllEmbarcaciones();
             // Obtiene todos los alquileres existentes
             List<Alquiler> todosAlquileres = alquilerRepo.findAllAlquileres();
             
@@ -168,7 +168,7 @@ public class AlquileresController {
             .toList();
         
         // Obtiene todas las embarcaciones disponibles en el sistema
-        List<Embarcacion> embarcaciones = alquilerRepo.findAllEmbarcaciones();
+        List<Embarcacion> embarcaciones = embarcacionRepo.findAllEmbarcaciones();
         
         // Añade los socios patrones al modelo para que se muestren en el formulario
         model.addAttribute("sociosPatrones", sociosPatrones);
@@ -215,7 +215,7 @@ public class AlquileresController {
             }
             
             // Busca la embarcación por su matrícula
-            Embarcacion embarcacion = alquilerRepo.findEmbarcacionByMatricula(matricula);
+            Embarcacion embarcacion = embarcacionRepo.findEmbarcacionByMatricula(matricula);
             // Si no existe la embarcación, muestra un error
             if (embarcacion == null) {
                 model.addAttribute("error", "No se encontró la embarcación con matrícula: " + matricula);
@@ -298,7 +298,7 @@ public class AlquileresController {
             }
             
             // Asigna el socio como patrón temporal de la embarcación durante el alquiler
-            alquilerRepo.updatePatronEmbarcacion(matricula, dniSocio);
+            embarcacionRepo.updatePatronEmbarcacion(matricula, dniSocio);
             
             // Crea el nuevo objeto Alquiler con los datos ingresados
             Alquiler nuevoAlquiler = new Alquiler(
@@ -455,7 +455,7 @@ public class AlquileresController {
             }
 
             // Busca la embarcación por su matrícula
-            Embarcacion embarcacion = alquilerRepo.findEmbarcacionByMatricula(alquiler.getMatricula());
+            Embarcacion embarcacion = embarcacionRepo.findEmbarcacionByMatricula(alquiler.getMatricula());
             // Busca el patrón de la embarcación si existe
             Patron patron = null;
             if (embarcacion != null && embarcacion.getPatronId() != null) {
@@ -493,73 +493,57 @@ public class AlquileresController {
      * Método POST que elimina un viajero de un alquiler
      * @param alquilerId ID del alquiler
      * @param dniSocio DNI del socio a eliminar
-     * @param model Modelo para pasar datos a la vista
+     * @param redirectAttributes Atributos para redirección con mensajes
      * @return redirección a la lista de viajeros
      */
     @PostMapping("/eliminar-viajero")
     public String eliminarViajero(
             @RequestParam int alquilerId,
             @RequestParam String dniSocio,
-            Model model
+            RedirectAttributes redirectAttributes
     ) {
         try {
-            // Elimina el registro de viajero de la tabla VIAJAN
-            alquilerRepo.removeViajero(dniSocio, alquilerId);
-            // Redirige a la lista de viajeros del alquiler
-            return "redirect:/alquileres/mostrar-viajeros?alquilerId=" + alquilerId;
+            int filas = alquilerRepo.removeViajero(dniSocio, alquilerId);
+            if (filas > 0) {
+                redirectAttributes.addFlashAttribute("mensaje", "Viajero eliminado correctamente");
+            } else {
+                redirectAttributes.addFlashAttribute("mensajeError", "No se pudo eliminar el viajero");
+            }
         } catch (Exception e) {
-            // Si ocurre algún error, muestra un mensaje
-            model.addAttribute("error", "Error al eliminar viajero: " + e.getMessage());
-            return "redirect:/alquileres/mostrar-viajeros?alquilerId=" + alquilerId;
+            redirectAttributes.addFlashAttribute("mensajeError", "Error al eliminar viajero: " + e.getMessage());
         }
+        return "redirect:/alquileres";
     }
 
     /**
      * Método POST que finaliza un alquiler existente
      * Restaura el patrón original de la embarcación y elimina el alquiler
      * @param alquilerId ID del alquiler a finalizar
-     * @param model Modelo para pasar datos a la vista
+     * @param redirectAttributes Atributos para redirección con mensajes
      * @return redirección a la lista de alquileres
      */
-    @PostMapping("/finalizar-alquiler")
-    public String finalizarAlquiler(@RequestParam int alquilerId, Model model) {
+    @PostMapping("/finalizar")
+    public String finalizarAlquiler(
+            @RequestParam int alquilerId,
+            RedirectAttributes redirectAttributes
+    ) {
         try {
-            // Busca el alquiler por su ID
             Alquiler alquiler = alquilerRepo.findAlquilerById(alquilerId);
-            // Si no existe, muestra error
             if (alquiler == null) {
-                model.addAttribute("error", "No se encontró el alquiler con ID: " + alquilerId);
+                redirectAttributes.addFlashAttribute("mensajeError", "Alquiler no encontrado");
                 return "redirect:/alquileres";
             }
 
-            // Valida que exista el patrón original registrado
-            if (alquiler.getPatronOriginalId() == null) {
-                model.addAttribute("error", "El alquiler no tiene patrón original registrado");
-                return "redirect:/alquileres";
+            // Restaurar el patrón original de la embarcación
+            if (alquiler.getPatronOriginalId() != null) {
+                embarcacionRepo.updatePatronEmbarcacion(alquiler.getMatricula(), alquiler.getPatronOriginalId());
             }
 
-            // Obtiene todos los DNIs de los viajeros del alquiler
-            List<String> dnisViajeros = alquilerRepo.findDnisViajerosEnAlquiler(alquilerId);
-            // Elimina todos los viajeros registrados en este alquiler
-            for (String dni : dnisViajeros) {
-                alquilerRepo.removeViajero(dni, alquilerId);
-            }
-
-            // Restaura el patrón original de la embarcación
-            alquilerRepo.updatePatronEmbarcacion(alquiler.getMatricula(), alquiler.getPatronOriginalId());
-
-            // Elimina el alquiler de la base de datos
             alquilerRepo.deleteAlquiler(alquilerId);
-
-            // Añade un mensaje de éxito
-            model.addAttribute("success", "Alquiler finalizado correctamente. El patrón empleado ha sido restaurado y el alquiler ha sido eliminado.");
-            // Redirige a la lista de alquileres
-            return "redirect:/alquileres";
-            
+            redirectAttributes.addFlashAttribute("mensaje", "Alquiler finalizado correctamente");
         } catch (Exception e) {
-            // Si ocurre algún error, muestra un mensaje
-            model.addAttribute("error", "Error al finalizar alquiler: " + e.getMessage());
-            return "redirect:/alquileres";
+            redirectAttributes.addFlashAttribute("mensajeError", "Error al finalizar alquiler: " + e.getMessage());
         }
+        return "redirect:/alquileres";
     }
 }

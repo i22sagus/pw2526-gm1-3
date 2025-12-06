@@ -92,6 +92,13 @@
                 <input type="text" id="apellidos" name="apellidos" th:value="${socio.apellidos}" required>
             </div>
 
+            <!-- Añadido campo fecha de nacimiento que faltaba -->
+            <!-- Fecha de Nacimiento -->
+            <div class="form-group">
+                <label for="fechaNacimiento">Fecha de Nacimiento</label>
+                <input type="date" id="fechaNacimiento" name="fechaNacimiento" th:value="${socio.fechaNacimiento}" required>
+            </div>
+
             <!-- Dirección -->
             <div class="form-group">
                 <label for="direccion">Dirección</label>

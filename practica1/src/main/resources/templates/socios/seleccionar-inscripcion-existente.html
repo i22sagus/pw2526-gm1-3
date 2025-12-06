@@ -129,8 +129,9 @@
         <div th:if="${inscripciones != null && inscripciones.size() > 0}">
             <!-- Simplified form structure without nested forms -->
             <div th:each="inscripcion : ${inscripciones}">
+                <!-- Cambiado repo por socioRepo para coincidir con el modelo del controlador -->
                 <!-- Calculate number of socios for each inscription -->
-                <div th:with="numSocios=${repo.countSociosByInscripcion(inscripcion.inscripcionId)},
+                <div th:with="numSocios=${socioRepo.countSociosByInscripcion(inscripcion.inscripcionId)},
                               esFamiliar=${inscripcion.tipo == 'familiar'},
                               esIndividualLlena=${inscripcion.tipo == 'individual' && numSocios >= 1},
                               puedeSeleccionar=${esFamiliar || (inscripcion.tipo == 'individual' && numSocios < 1)}">
@@ -157,8 +158,9 @@
                             </div>
                             <div class="detail-item">
                                 <span class="detail-label">Titular</span>
+                                <!-- Cambiado repo por socioRepo -->
                                 <span class="detail-value" 
-                                      th:with="titular=${repo.findTitularByInscripcion(inscripcion.inscripcionId)}"
+                                      th:with="titular=${socioRepo.findTitularByInscripcion(inscripcion.inscripcionId)}"
                                       th:text="${titular != null ? titular.nombre + ' ' + titular.apellidos : 'Sin titular'}">
                                     Juan Pérez
                                 </span>

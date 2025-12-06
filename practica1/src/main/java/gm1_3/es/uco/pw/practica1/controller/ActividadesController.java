@@ -10,11 +10,9 @@ package gm1_3.es.uco.pw.practica1.controller;
 
 import java.time.LocalDate;
 import java.time.Period;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -28,8 +26,10 @@ import gm1_3.es.uco.pw.practica1.model.domain.Alquiler;
 import gm1_3.es.uco.pw.practica1.model.domain.Embarcacion;
 import gm1_3.es.uco.pw.practica1.model.domain.Reserva;
 import gm1_3.es.uco.pw.practica1.model.domain.Socio;
-import gm1_3.es.uco.pw.practica1.model.repository.EmbarcacionAlquilerReservaRepository;
-import gm1_3.es.uco.pw.practica1.model.repository.SocioInscripcionRepository;
+import gm1_3.es.uco.pw.practica1.model.repository.EmbarcacionRepository;
+import gm1_3.es.uco.pw.practica1.model.repository.AlquilerRepository;
+import gm1_3.es.uco.pw.practica1.model.repository.ReservaRepository;
+import gm1_3.es.uco.pw.practica1.model.repository.SocioRepository;
 
 /**
  * Controlador que gestiona todas las actividades relacionadas con reservas de embarcaciones.
@@ -39,13 +39,18 @@ import gm1_3.es.uco.pw.practica1.model.repository.SocioInscripcionRepository;
 @RequestMapping("/actividades")
 public class ActividadesController {
 
-    // Inyección de dependencia del repositorio de embarcaciones, alquileres y reservas
-    @Autowired
-    private EmbarcacionAlquilerReservaRepository embarcacionAlquilerReservaRepo;
-    
-    // Inyección de dependencia del repositorio de socios e inscripciones
-    @Autowired
-    private SocioInscripcionRepository socioInscripcionRepo;
+    private final EmbarcacionRepository embarcacionRepo;
+    private final AlquilerRepository alquilerRepo;
+    private final ReservaRepository reservaRepo;
+    private final SocioRepository socioRepo;
+
+    public ActividadesController(EmbarcacionRepository embarcacionRepo, AlquilerRepository alquilerRepo,
+                                 ReservaRepository reservaRepo, SocioRepository socioRepo) {
+        this.embarcacionRepo = embarcacionRepo;
+        this.alquilerRepo = alquilerRepo;
+        this.reservaRepo = reservaRepo;
+        this.socioRepo = socioRepo;
+    }
 
     /**
      * Método que lista todas las actividades (reservas) con fecha a partir de hoy.
@@ -55,17 +60,12 @@ public class ActividadesController {
      */
     @GetMapping
     public String listarActividades(Model model) {
-        // Obtiene todas las reservas del repositorio
-        List<Reserva> reservas = embarcacionAlquilerReservaRepo.findAllReservas();
-        // Obtiene la fecha actual
+        List<Reserva> reservas = reservaRepo.findAllReservas();
         LocalDate hoy = LocalDate.now();
-        // Filtra las reservas que tengan una fecha igual o posterior a hoy
         List<Reserva> reservasValidas = reservas.stream()
             .filter(r -> !r.getFecha().isBefore(hoy))
             .toList();
-        // Añade las reservas válidas al modelo
         model.addAttribute("actividades", reservasValidas);
-        // Retorna el nombre de la vista
         return "actividades/list";
     }
 
@@ -93,9 +93,7 @@ public class ActividadesController {
         // Convierte el String de fecha a LocalDate
         LocalDate fecha = LocalDate.parse(fechaStr);
         
-        // Obtiene todas las embarcaciones del repositorio
-        List<Embarcacion> embarcaciones = embarcacionAlquilerReservaRepo.findAllEmbarcaciones();
-        // Filtra las embarcaciones que tengan patrón asignado y estén disponibles en la fecha
+        List<Embarcacion> embarcaciones = embarcacionRepo.findAllEmbarcaciones();
         List<Embarcacion> conPatron = embarcaciones.stream()
             .filter(e -> e.getPatronId() != null && !e.getPatronId().isEmpty())
             .filter(e -> estaDisponibleEnFecha(e.getMatricula(), fecha))
@@ -139,8 +137,7 @@ public class ActividadesController {
                 ));
             }
             
-            // Busca el socio por DNI en el repositorio
-            Socio socio = socioInscripcionRepo.findSocioByDni(dniSocio);
+            Socio socio = socioRepo.findSocioByDni(dniSocio);
             // Valida que el socio exista
             if (socio == null) {
                 // Retorna error si el socio no existe
@@ -157,8 +154,7 @@ public class ActividadesController {
                 ));
             }
             
-            // Busca la embarcación por matrícula en el repositorio
-            Embarcacion embarcacion = embarcacionAlquilerReservaRepo.findEmbarcacionByMatricula(matricula);
+            Embarcacion embarcacion = embarcacionRepo.findEmbarcacionByMatricula(matricula);
             // Valida que la embarcación exista
             if (embarcacion == null) {
                 // Retorna error si la embarcación no existe
@@ -210,8 +206,7 @@ public class ActividadesController {
             // Calcula el precio total (40 euros por plaza)
             reserva.setPrecio(plazas * 40.0f);
             
-            // Añade la reserva al repositorio
-            embarcacionAlquilerReservaRepo.addReserva(reserva);
+            reservaRepo.addReserva(reserva);
             
             // Retorna éxito con los detalles de la reserva creada
             return ResponseEntity.ok(Map.of(
@@ -239,18 +234,13 @@ public class ActividadesController {
      * @return true si la embarcación está disponible, false en caso contrario
      */
     private boolean estaDisponibleEnFecha(String matricula, LocalDate fecha) {
-        // Obtiene todas las reservas del repositorio
-        List<Reserva> reservas = embarcacionAlquilerReservaRepo.findAllReservas();
-        // Verifica si existe una reserva para la embarcación en esa fecha exacta
+        List<Reserva> reservas = reservaRepo.findAllReservas();
         boolean hasReservaEnFecha = reservas.stream()
             .anyMatch(r -> r.getMatricula().equals(matricula) && r.getFecha().equals(fecha));
         
-        // Si hay una reserva en esa fecha, la embarcación no está disponible
         if (hasReservaEnFecha) return false;
         
-        // Obtiene todos los alquileres del repositorio
-        List<Alquiler> alquileres = embarcacionAlquilerReservaRepo.findAllAlquileres();
-        // Verifica si existe un alquiler que cubra la fecha solicitada
+        List<Alquiler> alquileres = alquilerRepo.findAllAlquileres();
         boolean hasAlquilerEnFecha = alquileres.stream()
             .anyMatch(a -> a.getMatricula().equals(matricula) && 
                           a.getFechaInicio() != null && a.getFechaFin() != null &&
@@ -284,8 +274,7 @@ public class ActividadesController {
      * @return ID único para la nueva reserva
      */
     private int generarIdReserva() {
-        // Obtiene todas las reservas del repositorio
-        List<Reserva> todasLasReservas = embarcacionAlquilerReservaRepo.findAllReservas();
+        List<Reserva> todasLasReservas = reservaRepo.findAllReservas();
         
         // Si no hay reservas, retorna 0 como primer ID
         if (todasLasReservas.isEmpty()) {

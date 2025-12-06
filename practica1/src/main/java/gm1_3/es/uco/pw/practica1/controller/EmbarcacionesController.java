@@ -20,14 +20,13 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.ResponseBody;
-import org.springframework.web.bind.annotation.RestController;
+
 
 // Importaciones de clases de dominio
 import gm1_3.es.uco.pw.practica1.model.domain.Embarcacion;
 import gm1_3.es.uco.pw.practica1.model.domain.Patron;
 // Importaciones de repositorios
-import gm1_3.es.uco.pw.practica1.model.repository.EmbarcacionAlquilerReservaRepository;
+import gm1_3.es.uco.pw.practica1.model.repository.EmbarcacionRepository;
 import gm1_3.es.uco.pw.practica1.model.repository.PatronRepository;
 
 // Anotación que marca esta clase como controlador Spring MVC
@@ -37,14 +36,14 @@ import gm1_3.es.uco.pw.practica1.model.repository.PatronRepository;
 public class EmbarcacionesController {
 
     // Repositorio para acceder a datos de embarcaciones
-    private final EmbarcacionAlquilerReservaRepository embarcRepo;
+    private final EmbarcacionRepository embarcRepo;
     // Repositorio para acceder a datos de patrones
     private final PatronRepository patronRepo;
 
     /**
      * Constructor que inyecta las dependencias de los repositorios
      */
-    public EmbarcacionesController(EmbarcacionAlquilerReservaRepository embarcRepo, PatronRepository patronRepo) {
+    public EmbarcacionesController(EmbarcacionRepository embarcRepo, PatronRepository patronRepo) {
         // Asigna el repositorio de embarcaciones
         this.embarcRepo = embarcRepo;
         // Asigna el repositorio de patrones
