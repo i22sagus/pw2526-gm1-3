@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ampliar Inscripción - Club Náutico</title>
+    <link rel="stylesheet" th:href="@{/css/styles.css}">
+</head>
+<body>
+    <header>
+        <div class="container">
+            <div class="logo">⛵ Club Náutico</div>
+            <nav>
+                <a th:href="@{/}">Inicio</a>
+                <a th:href="@{/inscripciones}">Inscripciones</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="container">
+        <h1 class="mt-3 mb-3">Ampliar Inscripción Familiar</h1>
+        <p class="text-light" style="color: #7f8c8d;">Agregue un nuevo miembro a la inscripción existente</p>
+
+        <!-- Added info about minors and dynamic pricing -->
+        <div class="alert alert-info">
+            <strong>ℹ️ Información:</strong>
+            <ul style="margin: 0.5rem 0; padding-left: 1.5rem;">
+                <li>Puede añadir adultos o menores de edad a esta inscripción</li>
+                <li>El precio se actualizará automáticamente: +250€ por adulto adicional, +100€ por menor</li>
+            </ul>
+        </div>
+        <!-- </CHANGE> -->
+
+        <form th:action="@{/inscripciones/{id}/ampliar(id=${inscripcionId})}" method="post" class="mt-3">
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="dni">DNI del Nuevo Miembro *</label>
+                    <input type="text" id="dni" name="dni" placeholder="Ej: 12345678A" required/>
+                </div>
+                <div class="form-group">
+                    <label for="nombre">Nombre *</label>
+                    <input type="text" id="nombre" name="nombre" required/>
+                </div>
+                <div class="form-group">
+                    <label for="apellidos">Apellidos *</label>
+                    <input type="text" id="apellidos" name="apellidos" required/>
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="fechaNacimiento">Fecha de Nacimiento *</label>
+                    <input type="date" id="fechaNacimiento" name="fechaNacimiento" required/>
+                    <!-- Added helper text about minors -->
+                    <small style="color: #7f8c8d;">Puede añadir menores de edad a esta inscripción</small>
+                    <!-- </CHANGE> -->
+                </div>
+                <div class="form-group">
+                    <label for="direccion">Dirección *</label>
+                    <input type="text" id="direccion" name="direccion" required/>
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="tituloPatron">
+                        <input type="checkbox" id="tituloPatron" name="tituloPatron" value="true"/>
+                        ¿Tiene título de Patrón?
+                    </label>
+                </div>
+                <div class="form-group">
+                    <label for="esTitular">
+                        <input type="checkbox" id="esTitular" name="esTitular" value="true"/>
+                        ¿Es Titular?
+                    </label>
+                </div>
+            </div>
+
+            <div class="btn-group">
+                <button type="submit" class="btn btn-primary">✓ Agregar Miembro</button>
+                <a th:href="@{/inscripciones}" class="btn btn-secondary">← Cancelar</a>
+            </div>
+        </form>
+    </main>
+
+    <footer>
+        <p>&copy; 2025 Club Náutico - Gestión de Embarcaciones</p>
+    </footer>
+</body>
+</html>
