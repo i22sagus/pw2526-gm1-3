@@ -107,6 +107,21 @@ public class SocioRepository {
     }
 
     /**
+     * Obtiene el primer socio de una inscripción específica.
+     * @param inscripcionId ID de la inscripción
+     * @return Objeto Socio de esa inscripción, null si no existe o hay error
+     */
+    public Socio findSocioByInscripcionId(int inscripcionId) {
+        try {
+            List<Socio> socios = findSociosByInscripcion(inscripcionId);
+            return socios.isEmpty() ? null : socios.get(0);
+        } catch (Exception e) {
+            System.err.println("Error al buscar socio por inscripción ID: " + e.getMessage());
+            return null;
+        }
+    }
+
+    /**
      * Cuenta cuántos socios pertenecen a una inscripción específica.
      * @param inscripcionId ID de la inscripción
      * @return Número de socios en esa inscripción o 0 si hay error
