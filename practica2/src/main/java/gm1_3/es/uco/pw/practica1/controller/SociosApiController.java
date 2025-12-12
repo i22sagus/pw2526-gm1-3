@@ -18,9 +18,12 @@ import java.util.stream.Collectors;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -553,5 +556,450 @@ public class SociosApiController {
             .mapToInt(Inscripcion::getInscripcionId)
             .max()
             .orElse(0) + 1;
+    }
+
+    // ========================================================================
+    // SEMANA 2: OPERACIONES SOBRE SOCIOS (PATCH, PUT, DELETE)
+    // ========================================================================
+
+    /**
+     * Endpoint 9 (Semana 2): Actualizar campos de un socio (excepto DNI).
+     * PATCH /api/socios/{dni}
+     * 
+     * @param dni DNI del socio a actualizar
+     * @param requestBody Mapa con los campos a actualizar
+     * @return Socio actualizado o mensaje de error
+     */
+    @PatchMapping("/socios/{dni}")
+    public ResponseEntity<?> updateSocio(@PathVariable String dni, @RequestBody Map<String, Object> requestBody) {
+        try {
+            // Buscar el socio existente
+            Socio socioExistente = socioRepository.findSocioByDni(dni);
+            
+            if (socioExistente == null) {
+                Map<String, String> error = new HashMap<>();
+                error.put("error", "No se encontró ningún socio con DNI: " + dni);
+                return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error);
+            }
+            
+            // Actualizar solo los campos que vienen en el requestBody
+            if (requestBody.containsKey("nombre")) {
+                socioExistente.setNombre(requestBody.get("nombre").toString());
+            }
+            
+            if (requestBody.containsKey("apellidos")) {
+                socioExistente.setApellidos(requestBody.get("apellidos").toString());
+            }
+            
+            if (requestBody.containsKey("fechaNacimiento")) {
+                socioExistente.setFechaNacimiento(LocalDate.parse(requestBody.get("fechaNacimiento").toString()));
+            }
+            
+            if (requestBody.containsKey("direccion")) {
+                socioExistente.setDireccion(requestBody.get("direccion").toString());
+            }
+            
+            if (requestBody.containsKey("tituloPatron")) {
+                socioExistente.setTituloPatron(Boolean.parseBoolean(requestBody.get("tituloPatron").toString()));
+            }
+            
+            // Actualizar el socio en la base de datos
+            int filasActualizadas = socioRepository.updateSocio(socioExistente);
+            
+            if (filasActualizadas == 0) {
+                Map<String, String> error = new HashMap<>();
+                error.put("error", "Error al actualizar el socio");
+                return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(error);
+            }
+            
+            Map<String, Object> response = new HashMap<>();
+            response.put("mensaje", "Socio actualizado exitosamente");
+            response.put("socio", socioExistente);
+            
+            return ResponseEntity.ok(response);
+            
+        } catch (Exception e) {
+            Map<String, String> error = new HashMap<>();
+            error.put("error", "Error al actualizar el socio: " + e.getMessage());
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(error);
+        }
+    }
+
+    /**
+     * Endpoint 10 (Semana 2): Eliminar un socio sin inscripción asociada.
+     * DELETE /api/socios/{dni}
+     * 
+     * @param dni DNI del socio a eliminar
+     * @return Mensaje de confirmación o error
+     */
+    @DeleteMapping("/socios/{dni}")
+    public ResponseEntity<?> deleteSocio(@PathVariable String dni) {
+        try {
+            // Buscar el socio
+            Socio socio = socioRepository.findSocioByDni(dni);
+            
+            if (socio == null) {
+                Map<String, String> error = new HashMap<>();
+                error.put("error", "No se encontró ningún socio con DNI: " + dni);
+                return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error);
+            }
+            
+            // Verificar que el socio no tiene inscripción asociada
+            if (socio.getInscripcionId() != 0) {
+                Map<String, String> error = new HashMap<>();
+                error.put("error", "No se puede eliminar el socio porque está vinculado a la inscripción ID: " + socio.getInscripcionId());
+                return ResponseEntity.status(HttpStatus.CONFLICT).body(error);
+            }
+            
+            // Eliminar el socio
+            int filasEliminadas = socioRepository.deleteSocio(dni);
+            
+            if (filasEliminadas == 0) {
+                Map<String, String> error = new HashMap<>();
+                error.put("error", "Error al eliminar el socio");
+                return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(error);
+            }
+            
+            Map<String, String> response = new HashMap<>();
+            response.put("mensaje", "Socio eliminado exitosamente");
+            response.put("dni", dni);
+            
+            return ResponseEntity.ok(response);
+            
+        } catch (Exception e) {
+            Map<String, String> error = new HashMap<>();
+            error.put("error", "Error al eliminar el socio: " + e.getMessage());
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(error);
+        }
+    }
+
+    // ========================================================================
+    // SEMANA 2: OPERACIONES SOBRE INSCRIPCIONES (PUT, PATCH, DELETE)
+    // ========================================================================
+
+    /**
+     * Endpoint 11 (Semana 2): Convertir inscripción individual a familiar.
+     * PUT /api/inscripciones/{dniTitular}/convertir-familiar
+     * 
+     * @param dniTitular DNI del socio titular de la inscripción
+     * @return Inscripción actualizada o mensaje de error
+     */
+    @PutMapping("/inscripciones/{dniTitular}/convertir-familiar")
+    public ResponseEntity<?> convertirInscripcionAFamiliar(@PathVariable String dniTitular) {
+        try {
+            // Buscar el socio titular
+            Socio titular = socioRepository.findSocioByDni(dniTitular);
+            
+            if (titular == null) {
+                Map<String, String> error = new HashMap<>();
+                error.put("error", "No se encontró ningún socio con DNI: " + dniTitular);
+                return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error);
+            }
+            
+            // Verificar que es titular
+            if (!titular.isEsTitular()) {
+                Map<String, String> error = new HashMap<>();
+                error.put("error", "El socio con DNI " + dniTitular + " no es titular de ninguna inscripción");
+                return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
+            }
+            
+            // Buscar la inscripción
+            Inscripcion inscripcion = inscripcionRepository.findInscripcionById(titular.getInscripcionId());
+            
+            if (inscripcion == null) {
+                Map<String, String> error = new HashMap<>();
+                error.put("error", "No se encontró la inscripción del titular");
+                return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error);
+            }
+            
+            // Verificar que la inscripción es individual
+            if ("familiar".equals(inscripcion.getTipo())) {
+                Map<String, String> error = new HashMap<>();
+                error.put("error", "La inscripción ya es de tipo familiar");
+                return ResponseEntity.status(HttpStatus.CONFLICT).body(error);
+            }
+            
+            // Convertir a familiar
+            inscripcion.setTipo("familiar");
+            inscripcion.setCuota(150.0f); // Actualizar cuota a tarifa familiar
+            
+            // Actualizar en la base de datos
+            int filasActualizadas = inscripcionRepository.updateInscripcion(inscripcion);
+            
+            if (filasActualizadas == 0) {
+                Map<String, String> error = new HashMap<>();
+                error.put("error", "Error al actualizar la inscripción");
+                return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(error);
+            }
+            
+            Map<String, Object> response = new HashMap<>();
+            response.put("mensaje", "Inscripción convertida a familiar exitosamente");
+            response.put("inscripcion", inscripcion);
+            
+            return ResponseEntity.ok(response);
+            
+        } catch (Exception e) {
+            Map<String, String> error = new HashMap<>();
+            error.put("error", "Error al convertir la inscripción: " + e.getMessage());
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(error);
+        }
+    }
+
+    /**
+     * Endpoint 12 (Semana 2): Vincular un miembro a una inscripción familiar.
+     * PATCH /api/inscripciones/{dniTitular}/vincular-miembro
+     * 
+     * Se asume que el nuevo miembro ya está registrado como socio previamente.
+     * 
+     * @param dniTitular DNI del socio titular de la inscripción familiar
+     * @param requestBody Mapa con el DNI del miembro a vincular
+     * @return Mensaje de confirmación o error
+     */
+    @PatchMapping("/inscripciones/{dniTitular}/vincular-miembro")
+    public ResponseEntity<?> vincularMiembroAFamiliar(@PathVariable String dniTitular, 
+                                                       @RequestBody Map<String, Object> requestBody) {
+        try {
+            // Validar que el DNI del miembro esté presente
+            if (!requestBody.containsKey("dniMiembro") || requestBody.get("dniMiembro") == null) {
+                Map<String, String> error = new HashMap<>();
+                error.put("error", "El DNI del miembro es obligatorio");
+                return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
+            }
+            
+            String dniMiembro = requestBody.get("dniMiembro").toString();
+            
+            // Buscar el socio titular
+            Socio titular = socioRepository.findSocioByDni(dniTitular);
+            
+            if (titular == null) {
+                Map<String, String> error = new HashMap<>();
+                error.put("error", "No se encontró ningún socio titular con DNI: " + dniTitular);
+                return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error);
+            }
+            
+            // Verificar que es titular
+            if (!titular.isEsTitular()) {
+                Map<String, String> error = new HashMap<>();
+                error.put("error", "El socio con DNI " + dniTitular + " no es titular de ninguna inscripción");
+                return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
+            }
+            
+            // Buscar la inscripción
+            Inscripcion inscripcion = inscripcionRepository.findInscripcionById(titular.getInscripcionId());
+            
+            if (inscripcion == null) {
+                Map<String, String> error = new HashMap<>();
+                error.put("error", "No se encontró la inscripción del titular");
+                return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error);
+            }
+            
+            // Verificar que la inscripción es familiar
+            if (!"familiar".equals(inscripcion.getTipo())) {
+                Map<String, String> error = new HashMap<>();
+                error.put("error", "La inscripción debe ser de tipo familiar para vincular miembros");
+                return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
+            }
+            
+            // Buscar el socio miembro
+            Socio miembro = socioRepository.findSocioByDni(dniMiembro);
+            
+            if (miembro == null) {
+                Map<String, String> error = new HashMap<>();
+                error.put("error", "No se encontró ningún socio con DNI: " + dniMiembro + ". El miembro debe estar registrado previamente.");
+                return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error);
+            }
+            
+            // Verificar que el miembro no esté ya vinculado a otra inscripción
+            if (miembro.getInscripcionId() != 0) {
+                Map<String, String> error = new HashMap<>();
+                error.put("error", "El socio ya está<bos>vinculado a la inscripción ID: " + miembro.getInscripcionId());
+                return ResponseEntity.status(HttpStatus.CONFLICT).body(error);
+            }
+            
+            // Vincular el miembro a la inscripción familiar
+            miembro.setInscripcionId(inscripcion.getInscripcionId());
+            miembro.setEsTitular(false); // No es titular
+            
+            // Actualizar en la base de datos
+            int filasActualizadas = socioRepository.updateSocio(miembro);
+            
+            if (filasActualizadas == 0) {
+                Map<String, String> error = new HashMap<>();
+                error.put("error", "Error al vincular el miembro a la inscripción");
+                return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(error);
+            }
+            
+            Map<String, Object> response = new HashMap<>();
+            response.put("mensaje", "Miembro vinculado exitosamente a la inscripción familiar");
+            response.put("inscripcionId", inscripcion.getInscripcionId());
+            response.put("miembro", miembro);
+            
+            return ResponseEntity.ok(response);
+            
+        } catch (Exception e) {
+            Map<String, String> error = new HashMap<>();
+            error.put("error", "Error al vincular el miembro: " + e.getMessage());
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(error);
+        }
+    }
+
+    /**
+     * Endpoint 13 (Semana 2): Desvincular un miembro de una inscripción familiar.
+     * PATCH /api/inscripciones/{dniTitular}/desvincular-miembro
+     * 
+     * El socio se desvincula pero NO se elimina de la base de datos.
+     * 
+     * @param dniTitular DNI del socio titular de la inscripción familiar
+     * @param requestBody Mapa con el DNI del miembro a desvincular
+     * @return Mensaje de confirmación o error
+     */
+    @PatchMapping("/inscripciones/{dniTitular}/desvincular-miembro")
+    public ResponseEntity<?> desvincularMiembroDeFamiliar(@PathVariable String dniTitular, 
+                                                            @RequestBody Map<String, Object> requestBody) {
+        try {
+            // Validar que el DNI del miembro esté presente
+            if (!requestBody.containsKey("dniMiembro") || requestBody.get("dniMiembro") == null) {
+                Map<String, String> error = new HashMap<>();
+                error.put("error", "El DNI del miembro es obligatorio");
+                return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
+            }
+            
+            String dniMiembro = requestBody.get("dniMiembro").toString();
+            
+            // Buscar el socio titular
+            Socio titular = socioRepository.findSocioByDni(dniTitular);
+            
+            if (titular == null) {
+                Map<String, String> error = new HashMap<>();
+                error.put("error", "No se encontró ningún socio titular con DNI: " + dniTitular);
+                return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error);
+            }
+            
+            // Verificar que es titular
+            if (!titular.isEsTitular()) {
+                Map<String, String> error = new HashMap<>();
+                error.put("error", "El socio con DNI " + dniTitular + " no es titular de ninguna inscripción");
+                return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
+            }
+            
+            // Buscar el socio miembro
+            Socio miembro = socioRepository.findSocioByDni(dniMiembro);
+            
+            if (miembro == null) {
+                Map<String, String> error = new HashMap<>();
+                error.put("error", "No se encontró ningún socio con DNI: " + dniMiembro);
+                return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error);
+            }
+            
+            // Verificar que el miembro está vinculado a la inscripción del titular
+            if (miembro.getInscripcionId() != titular.getInscripcionId()) {
+                Map<String, String> error = new HashMap<>();
+                error.put("error", "El socio con DNI " + dniMiembro + " no pertenece a la inscripción del titular");
+                return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
+            }
+            
+            // Verificar que el miembro no es el titular
+            if (miembro.isEsTitular()) {
+                Map<String, String> error = new HashMap<>();
+                error.put("error", "No se puede desvincular al titular de su propia inscripción");
+                return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
+            }
+            
+            // Desvincular el miembro
+            miembro.setInscripcionId(0); // Quitar la vinculación con la inscripción
+            
+            // Actualizar en la base de datos
+            int filasActualizadas = socioRepository.updateSocio(miembro);
+            
+            if (filasActualizadas == 0) {
+                Map<String, String> error = new HashMap<>();
+                error.put("error", "Error al desvincular el miembro de la inscripción");
+                return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(error);
+            }
+            
+            Map<String, Object> response = new HashMap<>();
+            response.put("mensaje", "Miembro desvinculado exitosamente de la inscripción familiar");
+            response.put("socio", miembro);
+            
+            return ResponseEntity.ok(response);
+            
+        } catch (Exception e) {
+            Map<String, String> error = new HashMap<>();
+            error.put("error", "Error al desvincular el miembro: " + e.getMessage());
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(error);
+        }
+    }
+
+    /**
+     * Endpoint 14 (Semana 2): Cancelar una inscripción (individual o familiar).
+     * DELETE /api/inscripciones/titular/{dniTitular}
+     * 
+     * Se elimina la inscripción pero NO se eliminan los socios asociados.
+     * Los socios quedarán sin inscripción (inscripcionId = 0).
+     * 
+     * @param dniTitular DNI del socio titular de la inscripción
+     * @return Mensaje de confirmación o error
+     */
+    @DeleteMapping("/inscripciones/titular/{dniTitular}")
+    public ResponseEntity<?> cancelarInscripcion(@PathVariable String dniTitular) {
+        try {
+            // Buscar el socio titular
+            Socio titular = socioRepository.findSocioByDni(dniTitular);
+            
+            if (titular == null) {
+                Map<String, String> error = new HashMap<>();
+                error.put("error", "No se encontró ningún socio con DNI: " + dniTitular);
+                return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error);
+            }
+            
+            // Verificar que es titular
+            if (!titular.isEsTitular()) {
+                Map<String, String> error = new HashMap<>();
+                error.put("error", "El socio con DNI " + dniTitular + " no es titular de ninguna inscripción");
+                return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
+            }
+            
+            int inscripcionId = titular.getInscripcionId();
+            
+            // Buscar la inscripción
+            Inscripcion inscripcion = inscripcionRepository.findInscripcionById(inscripcionId);
+            
+            if (inscripcion == null) {
+                Map<String, String> error = new HashMap<>();
+                error.put("error", "No se encontró la inscripción del titular");
+                return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error);
+            }
+            
+            // Obtener todos los socios de la inscripción
+            List<Socio> miembros = socioRepository.findSociosByInscripcion(inscripcionId);
+            
+            // Desvincular todos los socios de la inscripción
+            for (Socio socio : miembros) {
+                socio.setInscripcionId(0); // Quitar vinculación
+                socio.setEsTitular(false); // Ya no son titulares
+                socioRepository.updateSocio(socio);
+            }
+            
+            // Eliminar la inscripción
+            int filasEliminadas = inscripcionRepository.deleteInscripcion(inscripcionId);
+            
+            if (filasEliminadas == 0) {
+                Map<String, String> error = new HashMap<>();
+                error.put("error", "Error al cancelar la inscripción");
+                return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(error);
+            }
+            
+            Map<String, Object> response = new HashMap<>();
+            response.put("mensaje", "Inscripción cancelada exitosamente");
+            response.put("inscripcionId", inscripcionId);
+            response.put("sociosDesvinculados", miembros.size());
+            
+            return ResponseEntity.ok(response);
+            
+        } catch (Exception e) {
+            Map<String, String> error = new HashMap<>();
+            error.put("error", "Error al cancelar la inscripción: " + e.getMessage());
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(error);
+        }
     }
 }
