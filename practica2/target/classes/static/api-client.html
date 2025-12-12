@@ -1,0 +1,973 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cliente API - Sistema de Alquiler de Embarcaciones</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            margin-bottom: 30px;
+            text-align: center;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            color: #666;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .tab {
+            background: white;
+            border: none;
+            padding: 15px 25px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 500;
+            transition: all 0.3s;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .tab:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
+        }
+
+        .tab.active {
+            background: #667eea;
+            color: white;
+        }
+
+        .tab-content {
+            display: none;
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .api-section {
+            margin-bottom: 30px;
+            padding: 20px;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            background: #f9f9f9;
+        }
+
+        .api-section h3 {
+            color: #667eea;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .method-badge {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .method-get { background: #4caf50; color: white; }
+        .method-post { background: #2196f3; color: white; }
+        .method-patch { background: #ff9800; color: white; }
+        .method-delete { background: #f44336; color: white; }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 500;
+            color: #333;
+        }
+
+        input, select, textarea {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        button.execute-btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 500;
+            transition: all 0.3s;
+        }
+
+        button.execute-btn:hover {
+            background: #5568d3;
+            transform: translateY(-1px);
+        }
+
+        .response-container {
+            margin-top: 20px;
+            padding: 15px;
+            background: white;
+            border-radius: 6px;
+            border: 1px solid #ddd;
+        }
+
+        .response-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .response-status {
+            padding: 4px 12px;
+            border-radius: 4px;
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        .status-success { background: #4caf50; color: white; }
+        .status-error { background: #f44336; color: white; }
+
+        pre {
+            background: #1e1e1e;
+            color: #d4d4d4;
+            padding: 15px;
+            border-radius: 6px;
+            overflow-x: auto;
+            font-size: 13px;
+            line-height: 1.5;
+        }
+
+        .endpoint-url {
+            background: #f5f5f5;
+            padding: 8px 12px;
+            border-radius: 4px;
+            font-family: monospace;
+            font-size: 13px;
+            margin-bottom: 15px;
+            border-left: 3px solid #667eea;
+        }
+
+        .row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🚤 Cliente API - Sistema de Alquiler</h1>
+            <p class="subtitle">Interfaz para probar todas las APIs REST disponibles</p>
+        </div>
+
+        <div class="tabs">
+            <button class="tab active" onclick="showTab('socios')">👥 Socios</button>
+            <button class="tab" onclick="showTab('alquileres')">📋 Alquileres</button>
+            <button class="tab" onclick="showTab('actividades')">⛵ Actividades</button>
+            <button class="tab" onclick="showTab('embarcaciones')">🚢 Embarcaciones</button>
+        </div>
+
+        <!-- TAB: SOCIOS -->
+        <div id="socios" class="tab-content active">
+            <h2>Gestión de Socios e Inscripciones</h2>
+
+            <!-- GET: Todos los socios -->
+            <div class="api-section">
+                <h3>
+                    <span class="method-badge method-get">GET</span>
+                    Obtener todos los socios
+                </h3>
+                <div class="endpoint-url">GET /api/socios</div>
+                <button class="execute-btn" onclick="getAllSocios()">Ejecutar</button>
+                <div id="response-socios-all" class="response-container" style="display: none;"></div>
+            </div>
+
+            <!-- GET: Socio por DNI -->
+            <div class="api-section">
+                <h3>
+                    <span class="method-badge method-get">GET</span>
+                    Buscar socio por DNI
+                </h3>
+                <div class="endpoint-url">GET /api/socios/{dni}</div>
+                <div class="form-group">
+                    <label>DNI:</label>
+                    <input type="text" id="socio-dni-get" placeholder="Ej: 12345678A">
+                </div>
+                <button class="execute-btn" onclick="getSocioByDni()">Ejecutar</button>
+                <div id="response-socio-dni" class="response-container" style="display: none;"></div>
+            </div>
+
+            <!-- POST: Crear socio -->
+            <div class="api-section">
+                <h3>
+                    <span class="method-badge method-post">POST</span>
+                    Crear nuevo socio (con inscripción individual)
+                </h3>
+                <div class="endpoint-url">POST /api/socios</div>
+                <div class="row">
+                    <div class="form-group">
+                        <label>DNI:</label>
+                        <input type="text" id="socio-create-dni" placeholder="12345678A">
+                    </div>
+                    <div class="form-group">
+                        <label>Nombre:</label>
+                        <input type="text" id="socio-create-nombre" placeholder="Juan">
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="form-group">
+                        <label>Apellidos:</label>
+                        <input type="text" id="socio-create-apellidos" placeholder="García López">
+                    </div>
+                    <div class="form-group">
+                        <label>Fecha Nacimiento:</label>
+                        <input type="date" id="socio-create-fecha">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Dirección:</label>
+                    <input type="text" id="socio-create-direccion" placeholder="Calle Principal 123">
+                </div>
+                <div class="form-group">
+                    <label>
+                        <input type="checkbox" id="socio-create-patron">
+                        Tiene título de patrón
+                    </label>
+                </div>
+                <button class="execute-btn" onclick="createSocio()">Ejecutar</button>
+                <div id="response-socio-create" class="response-container" style="display: none;"></div>
+            </div>
+
+            <!-- GET: Inscripciones individuales -->
+            <div class="api-section">
+                <h3>
+                    <span class="method-badge method-get">GET</span>
+                    Obtener inscripciones individuales
+                </h3>
+                <div class="endpoint-url">GET /api/inscripciones/individuales</div>
+                <button class="execute-btn" onclick="getInscripcionesIndividuales()">Ejecutar</button>
+                <div id="response-inscripciones-ind" class="response-container" style="display: none;"></div>
+            </div>
+
+            <!-- GET: Inscripciones familiares -->
+            <div class="api-section">
+                <h3>
+                    <span class="method-badge method-get">GET</span>
+                    Obtener inscripciones familiares
+                </h3>
+                <div class="endpoint-url">GET /api/inscripciones/familiares</div>
+                <button class="execute-btn" onclick="getInscripcionesFamiliares()">Ejecutar</button>
+                <div id="response-inscripciones-fam" class="response-container" style="display: none;"></div>
+            </div>
+        </div>
+
+        <!-- TAB: ALQUILERES -->
+        <div id="alquileres" class="tab-content">
+            <h2>Gestión de Alquileres</h2>
+
+            <!-- GET: Todos los alquileres -->
+            <div class="api-section">
+                <h3>
+                    <span class="method-badge method-get">GET</span>
+                    Obtener todos los alquileres
+                </h3>
+                <div class="endpoint-url">GET /api/alquileres</div>
+                <button class="execute-btn" onclick="getAllAlquileres()">Ejecutar</button>
+                <div id="response-alquileres-all" class="response-container" style="display: none;"></div>
+            </div>
+
+            <!-- GET: Alquileres futuros -->
+            <div class="api-section">
+                <h3>
+                    <span class="method-badge method-get">GET</span>
+                    Obtener alquileres futuros
+                </h3>
+                <div class="endpoint-url">GET /api/alquileres/futuros?fecha=YYYY-MM-DD</div>
+                <div class="form-group">
+                    <label>Fecha de referencia:</label>
+                    <input type="date" id="alquileres-fecha-futuros" value="">
+                </div>
+                <button class="execute-btn" onclick="getAlquileresFuturos()">Ejecutar</button>
+                <div id="response-alquileres-futuros" class="response-container" style="display: none;"></div>
+            </div>
+
+            <!-- GET: Alquiler por ID -->
+            <div class="api-section">
+                <h3>
+                    <span class="method-badge method-get">GET</span>
+                    Buscar alquiler por ID
+                </h3>
+                <div class="endpoint-url">GET /api/alquileres/{id}</div>
+                <div class="form-group">
+                    <label>ID del alquiler:</label>
+                    <input type="number" id="alquiler-id-get" placeholder="1">
+                </div>
+                <button class="execute-btn" onclick="getAlquilerById()">Ejecutar</button>
+                <div id="response-alquiler-id" class="response-container" style="display: none;"></div>
+            </div>
+
+            <!-- GET: Embarcaciones disponibles -->
+            <div class="api-section">
+                <h3>
+                    <span class="method-badge method-get">GET</span>
+                    Buscar embarcaciones disponibles
+                </h3>
+                <div class="endpoint-url">GET /api/alquileres/disponibles?desde=YYYY-MM-DD&hasta=YYYY-MM-DD</div>
+                <div class="row">
+                    <div class="form-group">
+                        <label>Fecha inicio:</label>
+                        <input type="date" id="alquiler-fecha-desde">
+                    </div>
+                    <div class="form-group">
+                        <label>Fecha fin:</label>
+                        <input type="date" id="alquiler-fecha-hasta">
+                    </div>
+                </div>
+                <button class="execute-btn" onclick="getEmbarcacionesDisponiblesAlquiler()">Ejecutar</button>
+                <div id="response-emb-disponibles" class="response-container" style="display: none;"></div>
+            </div>
+
+            <!-- POST: Crear alquiler -->
+            <div class="api-section">
+                <h3>
+                    <span class="method-badge method-post">POST</span>
+                    Crear nuevo alquiler
+                </h3>
+                <div class="endpoint-url">POST /api/alquileres</div>
+                <div class="row">
+                    <div class="form-group">
+                        <label>DNI del socio:</label>
+                        <input type="text" id="alquiler-create-dni" placeholder="12345678A">
+                    </div>
+                    <div class="form-group">
+                        <label>Matrícula embarcación:</label>
+                        <input type="text" id="alquiler-create-matricula" placeholder="ABC123">
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="form-group">
+                        <label>Fecha inicio:</label>
+                        <input type="date" id="alquiler-create-inicio">
+                    </div>
+                    <div class="form-group">
+                        <label>Fecha fin:</label>
+                        <input type="date" id="alquiler-create-fin">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Número de plazas:</label>
+                    <input type="number" id="alquiler-create-plazas" placeholder="4">
+                </div>
+                <button class="execute-btn" onclick="createAlquiler()">Ejecutar</button>
+                <div id="response-alquiler-create" class="response-container" style="display: none;"></div>
+            </div>
+
+            <!-- PATCH: Vincular socio -->
+            <div class="api-section">
+                <h3>
+                    <span class="method-badge method-patch">PATCH</span>
+                    Vincular socio a alquiler
+                </h3>
+                <div class="endpoint-url">PATCH /api/alquileres/{id}/vincular-socio</div>
+                <div class="row">
+                    <div class="form-group">
+                        <label>ID del alquiler:</label>
+                        <input type="number" id="alquiler-vincular-id" placeholder="1">
+                    </div>
+                    <div class="form-group">
+                        <label>DNI del socio:</label>
+                        <input type="text" id="alquiler-vincular-dni" placeholder="87654321B">
+                    </div>
+                </div>
+                <button class="execute-btn" onclick="vincularSocioAlquiler()">Ejecutar</button>
+                <div id="response-alquiler-vincular" class="response-container" style="display: none;"></div>
+            </div>
+
+            <!-- PATCH: Desvincular socio -->
+            <div class="api-section">
+                <h3>
+                    <span class="method-badge method-patch">PATCH</span>
+                    Desvincular socio de alquiler
+                </h3>
+                <div class="endpoint-url">PATCH /api/alquileres/{id}/desvincular-socio</div>
+                <div class="row">
+                    <div class="form-group">
+                        <label>ID del alquiler:</label>
+                        <input type="number" id="alquiler-desvincular-id" placeholder="1">
+                    </div>
+                    <div class="form-group">
+                        <label>DNI del socio:</label>
+                        <input type="text" id="alquiler-desvincular-dni" placeholder="87654321B">
+                    </div>
+                </div>
+                <button class="execute-btn" onclick="desvincularSocioAlquiler()">Ejecutar</button>
+                <div id="response-alquiler-desvincular" class="response-container" style="display: none;"></div>
+            </div>
+
+            <!-- DELETE: Cancelar alquiler -->
+            <div class="api-section">
+                <h3>
+                    <span class="method-badge method-delete">DELETE</span>
+                    Cancelar alquiler
+                </h3>
+                <div class="endpoint-url">DELETE /api/alquileres/{id}</div>
+                <div class="form-group">
+                    <label>ID del alquiler:</label>
+                    <input type="number" id="alquiler-delete-id" placeholder="1">
+                </div>
+                <button class="execute-btn" onclick="deleteAlquiler()">Ejecutar</button>
+                <div id="response-alquiler-delete" class="response-container" style="display: none;"></div>
+            </div>
+        </div>
+
+        <!-- TAB: ACTIVIDADES -->
+        <div id="actividades" class="tab-content">
+            <h2>Gestión de Actividades (Reservas)</h2>
+
+            <!-- GET: Todas las actividades -->
+            <div class="api-section">
+                <h3>
+                    <span class="method-badge method-get">GET</span>
+                    Obtener todas las actividades
+                </h3>
+                <div class="endpoint-url">GET /api/actividades</div>
+                <button class="execute-btn" onclick="getAllActividades()">Ejecutar</button>
+                <div id="response-actividades-all" class="response-container" style="display: none;"></div>
+            </div>
+
+            <!-- GET: Actividades futuras -->
+            <div class="api-section">
+                <h3>
+                    <span class="method-badge method-get">GET</span>
+                    Obtener actividades futuras
+                </h3>
+                <div class="endpoint-url">GET /api/actividades/futuras?fecha=YYYY-MM-DD</div>
+                <div class="form-group">
+                    <label>Fecha de referencia:</label>
+                    <input type="date" id="actividad-fecha-futuras">
+                </div>
+                <button class="execute-btn" onclick="getActividadesFuturas()">Ejecutar</button>
+                <div id="response-actividades-futuras" class="response-container" style="display: none;"></div>
+            </div>
+
+            <!-- GET: Actividad por ID -->
+            <div class="api-section">
+                <h3>
+                    <span class="method-badge method-get">GET</span>
+                    Buscar actividad por ID
+                </h3>
+                <div class="endpoint-url">GET /api/actividades/{id}</div>
+                <div class="form-group">
+                    <label>ID de la actividad:</label>
+                    <input type="number" id="actividad-id-get" placeholder="1">
+                </div>
+                <button class="execute-btn" onclick="getActividadById()">Ejecutar</button>
+                <div id="response-actividad-id" class="response-container" style="display: none;"></div>
+            </div>
+
+            <!-- GET: Embarcaciones disponibles para actividad -->
+            <div class="api-section">
+                <h3>
+                    <span class="method-badge method-get">GET</span>
+                    Buscar embarcaciones con patrón disponibles
+                </h3>
+                <div class="endpoint-url">GET /api/actividades/disponibles?fecha=YYYY-MM-DD</div>
+                <div class="form-group">
+                    <label>Fecha de la actividad:</label>
+                    <input type="date" id="actividad-fecha-disponibles">
+                </div>
+                <button class="execute-btn" onclick="getEmbarcacionesDisponiblesActividad()">Ejecutar</button>
+                <div id="response-act-disponibles" class="response-container" style="display: none;"></div>
+            </div>
+
+            <!-- POST: Crear actividad -->
+            <div class="api-section">
+                <h3>
+                    <span class="method-badge method-post">POST</span>
+                    Crear nueva actividad
+                </h3>
+                <div class="endpoint-url">POST /api/actividades</div>
+                <div class="row">
+                    <div class="form-group">
+                        <label>DNI del socio:</label>
+                        <input type="text" id="actividad-create-dni" placeholder="12345678A">
+                    </div>
+                    <div class="form-group">
+                        <label>Matrícula embarcación:</label>
+                        <input type="text" id="actividad-create-matricula" placeholder="ABC123">
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="form-group">
+                        <label>Fecha:</label>
+                        <input type="date" id="actividad-create-fecha">
+                    </div>
+                    <div class="form-group">
+                        <label>Número de plazas:</label>
+                        <input type="number" id="actividad-create-plazas" placeholder="5">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Propósito:</label>
+                    <input type="text" id="actividad-create-proposito" placeholder="Visita a isla cercana">
+                </div>
+                <button class="execute-btn" onclick="createActividad()">Ejecutar</button>
+                <div id="response-actividad-create" class="response-container" style="display: none;"></div>
+            </div>
+
+            <!-- DELETE: Cancelar actividad -->
+            <div class="api-section">
+                <h3>
+                    <span class="method-badge method-delete">DELETE</span>
+                    Cancelar actividad
+                </h3>
+                <div class="endpoint-url">DELETE /api/actividades/{id}</div>
+                <div class="form-group">
+                    <label>ID de la actividad:</label>
+                    <input type="number" id="actividad-delete-id" placeholder="1">
+                </div>
+                <button class="execute-btn" onclick="deleteActividad()">Ejecutar</button>
+                <div id="response-actividad-delete" class="response-container" style="display: none;"></div>
+            </div>
+        </div>
+
+        <!-- TAB: EMBARCACIONES -->
+        <div id="embarcaciones" class="tab-content">
+            <h2>Gestión de Embarcaciones</h2>
+
+            <!-- GET: Todas las embarcaciones -->
+            <div class="api-section">
+                <h3>
+                    <span class="method-badge method-get">GET</span>
+                    Obtener todas las embarcaciones
+                </h3>
+                <div class="endpoint-url">GET /api/embarcaciones</div>
+                <button class="execute-btn" onclick="getAllEmbarcaciones()">Ejecutar</button>
+                <div id="response-embarcaciones-all" class="response-container" style="display: none;"></div>
+            </div>
+
+            <!-- GET: Embarcación por matrícula -->
+            <div class="api-section">
+                <h3>
+                    <span class="method-badge method-get">GET</span>
+                    Buscar embarcación por matrícula
+                </h3>
+                <div class="endpoint-url">GET /api/embarcaciones/{matricula}</div>
+                <div class="form-group">
+                    <label>Matrícula:</label>
+                    <input type="text" id="embarcacion-matricula-get" placeholder="ABC123">
+                </div>
+                <button class="execute-btn" onclick="getEmbarcacionByMatricula()">Ejecutar</button>
+                <div id="response-embarcacion-matricula" class="response-container" style="display: none;"></div>
+            </div>
+
+            <!-- GET: Embarcaciones disponibles por rango -->
+            <div class="api-section">
+                <h3>
+                    <span class="method-badge method-get">GET</span>
+                    Buscar embarcaciones disponibles (rango)
+                </h3>
+                <div class="endpoint-url">GET /api/embarcaciones/disponibles?desde=YYYY-MM-DD&hasta=YYYY-MM-DD</div>
+                <div class="row">
+                    <div class="form-group">
+                        <label>Fecha inicio:</label>
+                        <input type="date" id="embarcacion-fecha-desde">
+                    </div>
+                    <div class="form-group">
+                        <label>Fecha fin:</label>
+                        <input type="date" id="embarcacion-fecha-hasta">
+                    </div>
+                </div>
+                <button class="execute-btn" onclick="getEmbarcacionesDisponibles()">Ejecutar</button>
+                <div id="response-emb-disp-rango" class="response-container" style="display: none;"></div>
+            </div>
+
+            <!-- GET: Embarcaciones por tipo -->
+            <div class="api-section">
+                <h3>
+                    <span class="method-badge method-get">GET</span>
+                    Buscar embarcaciones por tipo
+                </h3>
+                <div class="endpoint-url">GET /api/embarcaciones/tipo/{tipo}</div>
+                <div class="form-group">
+                    <label>Tipo:</label>
+                    <select id="embarcacion-tipo">
+                        <option value="velero">Velero</option>
+                        <option value="lancha">Lancha</option>
+                        <option value="yate">Yate</option>
+                        <option value="catamaran">Catamarán</option>
+                    </select>
+                </div>
+                <button class="execute-btn" onclick="getEmbarcacionesByTipo()">Ejecutar</button>
+                <div id="response-emb-tipo" class="response-container" style="display: none;"></div>
+            </div>
+
+            <!-- POST: Crear embarcación -->
+            <div class="api-section">
+                <h3>
+                    <span class="method-badge method-post">POST</span>
+                    Dar de alta nueva embarcación
+                </h3>
+                <div class="endpoint-url">POST /api/embarcaciones</div>
+                <div class="row">
+                    <div class="form-group">
+                        <label>Matrícula:</label>
+                        <input type="text" id="embarcacion-create-matricula" placeholder="ABC123">
+                    </div>
+                    <div class="form-group">
+                        <label>Nombre:</label>
+                        <input type="text" id="embarcacion-create-nombre" placeholder="Neptuno">
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="form-group">
+                        <label>Tipo:</label>
+                        <select id="embarcacion-create-tipo">
+                            <option value="velero">Velero</option>
+                            <option value="lancha">Lancha</option>
+                            <option value="yate">Yate</option>
+                            <option value="catamaran">Catamarán</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Plazas:</label>
+                        <input type="number" id="embarcacion-create-plazas" placeholder="8">
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="form-group">
+                        <label>Eslora (metros):</label>
+                        <input type="number" step="0.1" id="embarcacion-create-eslora" placeholder="12.5">
+                    </div>
+                    <div class="form-group">
+                        <label>Manga (metros):</label>
+                        <input type="number" step="0.1" id="embarcacion-create-manga" placeholder="4.2">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Calado (metros):</label>
+                    <input type="number" step="0.1" id="embarcacion-create-calado" placeholder="2.1">
+                </div>
+                <button class="execute-btn" onclick="createEmbarcacion()">Ejecutar</button>
+                <div id="response-embarcacion-create" class="response-container" style="display: none;"></div>
+            </div>
+
+            <!-- PATCH: Asignar patrón -->
+            <div class="api-section">
+                <h3>
+                    <span class="method-badge method-patch">PATCH</span>
+                    Asignar patrón a embarcación
+                </h3>
+                <div class="endpoint-url">PATCH /api/embarcaciones/{matricula}/patron</div>
+                <div class="row">
+                    <div class="form-group">
+                        <label>Matrícula:</label>
+                        <input type="text" id="embarcacion-patron-matricula" placeholder="ABC123">
+                    </div>
+                    <div class="form-group">
+                        <label>DNI del patrón:</label>
+                        <input type="text" id="embarcacion-patron-dni" placeholder="12345678A">
+                    </div>
+                </div>
+                <button class="execute-btn" onclick="asignarPatron()">Ejecutar</button>
+                <div id="response-embarcacion-patron" class="response-container" style="display: none;"></div>
+            </div>
+
+            <!-- DELETE: Eliminar embarcación -->
+            <div class="api-section">
+                <h3>
+                    <span class="method-badge method-delete">DELETE</span>
+                    Eliminar embarcación
+                </h3>
+                <div class="endpoint-url">DELETE /api/embarcaciones/{matricula}</div>
+                <div class="form-group">
+                    <label>Matrícula:</label>
+                    <input type="text" id="embarcacion-delete-matricula" placeholder="ABC123">
+                </div>
+                <button class="execute-btn" onclick="deleteEmbarcacion()">Ejecutar</button>
+                <div id="response-embarcacion-delete" class="response-container" style="display: none;"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:8080';
+
+        function showTab(tabName) {
+            document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+            
+            event.target.classList.add('active');
+            document.getElementById(tabName).classList.add('active');
+        }
+
+        function displayResponse(elementId, status, data) {
+            const container = document.getElementById(elementId);
+            container.style.display = 'block';
+            
+            const statusClass = status >= 200 && status < 300 ? 'status-success' : 'status-error';
+            const statusText = `${status} ${getStatusText(status)}`;
+            
+            container.innerHTML = `
+                <div class="response-header">
+                    <strong>Respuesta:</strong>
+                    <span class="response-status ${statusClass}">${statusText}</span>
+                </div>
+                <pre>${JSON.stringify(data, null, 2)}</pre>
+            `;
+        }
+
+        function getStatusText(status) {
+            const statuses = {
+                200: 'OK', 201: 'Created', 204: 'No Content',
+                400: 'Bad Request', 404: 'Not Found', 409: 'Conflict',
+                422: 'Unprocessable Entity', 500: 'Internal Server Error'
+            };
+            return statuses[status] || '';
+        }
+
+        async function apiCall(url, method, body, responseId) {
+            try {
+                const options = {
+                    method,
+                    headers: { 'Content-Type': 'application/json' }
+                };
+                if (body) options.body = JSON.stringify(body);
+                
+                const response = await fetch(url, options);
+                let data;
+                
+                if (response.status !== 204) {
+                    const text = await response.text();
+                    data = text ? JSON.parse(text) : null;
+                } else {
+                    data = { mensaje: 'Operación exitosa (sin contenido)' };
+                }
+                
+                displayResponse(responseId, response.status, data);
+            } catch (error) {
+                displayResponse(responseId, 0, { error: error.message });
+            }
+        }
+
+        // ========== SOCIOS ==========
+        function getAllSocios() {
+            apiCall(`${API_BASE}/api/socios`, 'GET', null, 'response-socios-all');
+        }
+
+        function getSocioByDni() {
+            const dni = document.getElementById('socio-dni-get').value;
+            apiCall(`${API_BASE}/api/socios/${dni}`, 'GET', null, 'response-socio-dni');
+        }
+
+        function createSocio() {
+            const body = {
+                dni: document.getElementById('socio-create-dni').value,
+                nombre: document.getElementById('socio-create-nombre').value,
+                apellidos: document.getElementById('socio-create-apellidos').value,
+                fechaNacimiento: document.getElementById('socio-create-fecha').value,
+                direccion: document.getElementById('socio-create-direccion').value,
+                tituloPatron: document.getElementById('socio-create-patron').checked
+            };
+            apiCall(`${API_BASE}/api/socios`, 'POST', body, 'response-socio-create');
+        }
+
+        function getInscripcionesIndividuales() {
+            apiCall(`${API_BASE}/api/inscripciones/individuales`, 'GET', null, 'response-inscripciones-ind');
+        }
+
+        function getInscripcionesFamiliares() {
+            apiCall(`${API_BASE}/api/inscripciones/familiares`, 'GET', null, 'response-inscripciones-fam');
+        }
+
+        // ========== ALQUILERES ==========
+        function getAllAlquileres() {
+            apiCall(`${API_BASE}/api/alquileres`, 'GET', null, 'response-alquileres-all');
+        }
+
+        function getAlquileresFuturos() {
+            const fecha = document.getElementById('alquileres-fecha-futuros').value;
+            apiCall(`${API_BASE}/api/alquileres/futuros?fecha=${fecha}`, 'GET', null, 'response-alquileres-futuros');
+        }
+
+        function getAlquilerById() {
+            const id = document.getElementById('alquiler-id-get').value;
+            apiCall(`${API_BASE}/api/alquileres/${id}`, 'GET', null, 'response-alquiler-id');
+        }
+
+        function getEmbarcacionesDisponiblesAlquiler() {
+            const desde = document.getElementById('alquiler-fecha-desde').value;
+            const hasta = document.getElementById('alquiler-fecha-hasta').value;
+            apiCall(`${API_BASE}/api/alquileres/disponibles?desde=${desde}&hasta=${hasta}`, 'GET', null, 'response-emb-disponibles');
+        }
+
+        function createAlquiler() {
+            const body = {
+                dniSocio: document.getElementById('alquiler-create-dni').value,
+                matricula: document.getElementById('alquiler-create-matricula').value,
+                fechaInicio: document.getElementById('alquiler-create-inicio').value,
+                fechaFin: document.getElementById('alquiler-create-fin').value,
+                numPlazas: parseInt(document.getElementById('alquiler-create-plazas').value)
+            };
+            apiCall(`${API_BASE}/api/alquileres`, 'POST', body, 'response-alquiler-create');
+        }
+
+        function vincularSocioAlquiler() {
+            const id = document.getElementById('alquiler-vincular-id').value;
+            const body = { dniSocio: document.getElementById('alquiler-vincular-dni').value };
+            apiCall(`${API_BASE}/api/alquileres/${id}/vincular-socio`, 'PATCH', body, 'response-alquiler-vincular');
+        }
+
+        function desvincularSocioAlquiler() {
+            const id = document.getElementById('alquiler-desvincular-id').value;
+            const body = { dniSocio: document.getElementById('alquiler-desvincular-dni').value };
+            apiCall(`${API_BASE}/api/alquileres/${id}/desvincular-socio`, 'PATCH', body, 'response-alquiler-desvincular');
+        }
+
+        function deleteAlquiler() {
+            const id = document.getElementById('alquiler-delete-id').value;
+            apiCall(`${API_BASE}/api/alquileres/${id}`, 'DELETE', null, 'response-alquiler-delete');
+        }
+
+        // ========== ACTIVIDADES ==========
+        function getAllActividades() {
+            apiCall(`${API_BASE}/api/actividades`, 'GET', null, 'response-actividades-all');
+        }
+
+        function getActividadesFuturas() {
+            const fecha = document.getElementById('actividad-fecha-futuras').value;
+            apiCall(`${API_BASE}/api/actividades/futuras?fecha=${fecha}`, 'GET', null, 'response-actividades-futuras');
+        }
+
+        function getActividadById() {
+            const id = document.getElementById('actividad-id-get').value;
+            apiCall(`${API_BASE}/api/actividades/${id}`, 'GET', null, 'response-actividad-id');
+        }
+
+        function getEmbarcacionesDisponiblesActividad() {
+            const fecha = document.getElementById('actividad-fecha-disponibles').value;
+            apiCall(`${API_BASE}/api/actividades/disponibles?fecha=${fecha}`, 'GET', null, 'response-act-disponibles');
+        }
+
+        function createActividad() {
+            const body = {
+                dniSocio: document.getElementById('actividad-create-dni').value,
+                matricula: document.getElementById('actividad-create-matricula').value,
+                fecha: document.getElementById('actividad-create-fecha').value,
+                numPlazas: parseInt(document.getElementById('actividad-create-plazas').value),
+                proposito: document.getElementById('actividad-create-proposito').value
+            };
+            apiCall(`${API_BASE}/api/actividades`, 'POST', body, 'response-actividad-create');
+        }
+
+        function deleteActividad() {
+            const id = document.getElementById('actividad-delete-id').value;
+            apiCall(`${API_BASE}/api/actividades/${id}`, 'DELETE', null, 'response-actividad-delete');
+        }
+
+        // ========== EMBARCACIONES ==========
+        function getAllEmbarcaciones() {
+            apiCall(`${API_BASE}/api/embarcaciones`, 'GET', null, 'response-embarcaciones-all');
+        }
+
+        function getEmbarcacionByMatricula() {
+            const matricula = document.getElementById('embarcacion-matricula-get').value;
+            apiCall(`${API_BASE}/api/embarcaciones/${matricula}`, 'GET', null, 'response-embarcacion-matricula');
+        }
+
+        function getEmbarcacionesDisponibles() {
+            const desde = document.getElementById('embarcacion-fecha-desde').value;
+            const hasta = document.getElementById('embarcacion-fecha-hasta').value;
+            apiCall(`${API_BASE}/api/embarcaciones/disponibles?desde=${desde}&hasta=${hasta}`, 'GET', null, 'response-emb-disp-rango');
+        }
+
+        function getEmbarcacionesByTipo() {
+            const tipo = document.getElementById('embarcacion-tipo').value;
+            apiCall(`${API_BASE}/api/embarcaciones/tipo/${tipo}`, 'GET', null, 'response-emb-tipo');
+        }
+
+        function createEmbarcacion() {
+            const body = {
+                matricula: document.getElementById('embarcacion-create-matricula').value,
+                nombre: document.getElementById('embarcacion-create-nombre').value,
+                tipo: document.getElementById('embarcacion-create-tipo').value,
+                plazas: parseInt(document.getElementById('embarcacion-create-plazas').value),
+                eslora: parseFloat(document.getElementById('embarcacion-create-eslora').value),
+                manga: parseFloat(document.getElementById('embarcacion-create-manga').value),
+                calado: parseFloat(document.getElementById('embarcacion-create-calado').value)
+            };
+            apiCall(`${API_BASE}/api/embarcaciones`, 'POST', body, 'response-embarcacion-create');
+        }
+
+        function asignarPatron() {
+            const matricula = document.getElementById('embarcacion-patron-matricula').value;
+            const body = { dniPatron: document.getElementById('embarcacion-patron-dni').value };
+            apiCall(`${API_BASE}/api/embarcaciones/${matricula}/patron`, 'PATCH', body, 'response-embarcacion-patron');
+        }
+
+        function deleteEmbarcacion() {
+            const matricula = document.getElementById('embarcacion-delete-matricula').value;
+            apiCall(`${API_BASE}/api/embarcaciones/${matricula}`, 'DELETE', null, 'response-embarcacion-delete');
+        }
+
+        // Set default dates to today
+        document.addEventListener('DOMContentLoaded', () => {
+            const today = new Date().toISOString().split('T')[0];
+            document.querySelectorAll('input[type="date"]').forEach(input => {
+                if (!input.value) input.value = today;
+            });
+        });
+    </script>
+</body>
+</html>
