@@ -1475,53 +1475,57 @@
         }
 
         // ========== ALQUILERES ==========
-        function getAllAlquileres() {
-            apiCall(`${API_BASE}/api/alquileres`, 'GET', null, 'response-alquileres-all');
-        }
+        function getAllActividades() {
+apiCall(`${API_BASE}/api/actividades`, 'GET', null, 'response-actividades-all');
+}
 
-        function getAlquileresFuturos() {
-            const fecha = document.getElementById('alquileres-fecha-futuros').value;
-            apiCall(`${API_BASE}/api/alquileres/futuros?fecha=${fecha}`, 'GET', null, 'response-alquileres-futuros');
-        }
+function getActividadesFuturas() {
+const fecha = document.getElementById('actividad-fecha-futuras').value;
+apiCall(`${API_BASE}/api/actividades/futuras?fecha=${fecha}`, 'GET', null, 'response-actividades-futuras');
+}
 
-        function getAlquilerById() {
-            const id = document.getElementById('alquiler-id-get').value;
-            apiCall(`${API_BASE}/api/alquileres/${id}`, 'GET', null, 'response-alquiler-id');
-        }
+function getActividadById() {
+const id = document.getElementById('actividad-id-get').value;
+apiCall(`${API_BASE}/api/actividades/${id}`, 'GET', null, 'response-actividad-id');
+}
 
-        function getEmbarcacionesDisponiblesAlquiler() {
-            const desde = document.getElementById('alquiler-fecha-desde').value;
-            const hasta = document.getElementById('alquiler-fecha-hasta').value;
-            apiCall(`${API_BASE}/api/alquileres/disponibles?desde=${desde}&hasta=${hasta}`, 'GET', null, 'response-emb-disponibles');
-        }
+function getEmbarcacionesDisponiblesActividad() {
+const desde = document.getElementById('actividad-fecha-desde').value;
+const hasta = document.getElementById('actividad-fecha-hasta').value;
+apiCall(`${API_BASE}/api/actividades/disponibles?desde=${desde}&hasta=${hasta}`, 'GET', null, 'response-act-disponibles');
+}
 
-        function createAlquiler() {
-            const body = {
-                dniSocio: document.getElementById('alquiler-create-dni').value,
-                matricula: document.getElementById('alquiler-create-matricula').value,
-                fechaInicio: document.getElementById('alquiler-create-inicio').value,
-                fechaFin: document.getElementById('alquiler-create-fin').value,
-                numPlazas: parseInt(document.getElementById('alquiler-create-plazas').value)
-            };
-            apiCall(`${API_BASE}/api/alquileres`, 'POST', body, 'response-alquiler-create');
-        }
+function createActividad() {
+const body = {
+dniSocio: document.getElementById('actividad-create-dni').value,
+matricula: document.getElementById('actividad-create-matricula').value,
+fecha: document.getElementById('actividad-create-fecha').value,
+numPlazas: parseInt(document.getElementById('actividad-create-plazas').value),
+proposito: document.getElementById('actividad-create-proposito').value
+};
+apiCall(`${API_BASE}/api/actividades`, 'POST', body, 'response-actividad-create');
+}
 
-        function vincularSocioAlquiler() {
-            const id = document.getElementById('alquiler-vincular-id').value;
-            const body = { dniSocio: document.getElementById('alquiler-vincular-dni').value };
-            apiCall(`${API_BASE}/api/alquileres/${id}/vincular-socio`, 'PATCH', body, 'response-alquiler-vincular');
-        }
+function modificarFechaActividad() {
+const id = document.getElementById('actividad-modificar-fecha-id').value;
+const body = { nuevaFecha: document.getElementById('actividad-modificar-fecha-nueva').value };
+apiCall(`${API_BASE}/api/actividades/${id}/fecha`, 'PATCH', body, 'response-actividad-modificar-fecha');
+}
 
-        function desvincularSocioAlquiler() {
-            const id = document.getElementById('alquiler-desvincular-id').value;
-            const body = { dniSocio: document.getElementById('alquiler-desvincular-dni').value };
-            apiCall(`${API_BASE}/api/alquileres/${id}/desvincular-socio`, 'PATCH', body, 'response-alquiler-desvincular');
-        }
+function modificarDatosActividad() {
+const id = document.getElementById('actividad-modificar-datos-id').value;
+const body = {};
+const proposito = document.getElementById('actividad-modificar-datos-proposito').value;
+if (proposito) body.proposito = proposito;
+const plazas = document.getElementById('actividad-modificar-datos-plazas').value;
+if (plazas) body.numPlazas = parseInt(plazas);
+apiCall(`${API_BASE}/api/actividades/${id}`, 'PATCH', body, 'response-actividad-modificar-datos');
+}
 
-        function deleteAlquiler() {
-            const id = document.getElementById('alquiler-delete-id').value;
-            apiCall(`${API_BASE}/api/alquileres/${id}`, 'DELETE', null, 'response-alquiler-delete');
-        }
+function deleteActividad() {
+const id = document.getElementById('actividad-delete-id').value;
+apiCall(`${API_BASE}/api/actividades/${id}`, 'DELETE', null, 'response-actividad-delete');
+}
 
         // ========== ACTIVIDADES ==========
         function getAllActividades() {
