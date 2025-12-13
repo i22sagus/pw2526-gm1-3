@@ -1000,16 +1000,43 @@ public class SociosApiController {
                 return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error);
             }
             
-            // Verificar que el miembro no esté ya vinculado a otra inscripción
+            // Si el miembro ya está vinculado a una inscripción, desvincularlo
+            int inscripcionAnteriorId = 0;
+            boolean eraTitular = false;
+            
             if (miembro.getInscripcionId() != 0) {
-                Map<String, String> error = new HashMap<>();
-                error.put("error", "El socio ya está<bos>vinculado a la inscripción ID: " + miembro.getInscripcionId());
-                return ResponseEntity.status(HttpStatus.CONFLICT).body(error);
+                inscripcionAnteriorId = miembro.getInscripcionId();
+                eraTitular = miembro.isEsTitular();
+                
+                // Si era titular de su inscripción anterior, eliminar esa inscripción
+                if (eraTitular) {
+                    Inscripcion inscripcionAnterior = inscripcionRepository.findInscripcionById(inscripcionAnteriorId);
+                    
+                    if (inscripcionAnterior != null) {
+                        // Obtener todos los miembros de la inscripción anterior
+                        List<Socio> miembrosAnteriores = socioRepository.findSociosByInscripcion(inscripcionAnteriorId);
+                        
+                        // Desvincular a todos los miembros de la inscripción anterior
+                        for (Socio socioAnterior : miembrosAnteriores) {
+                            if (!socioAnterior.getDni().equals(dniMiembro)) {
+                                socioAnterior.setInscripcionId(0);
+                                socioAnterior.setEsTitular(false);
+                                socioRepository.updateSocio(socioAnterior);
+                            }
+                        }
+                        
+                        // Eliminar la inscripción anterior
+                        inscripcionRepository.deleteInscripcion(inscripcionAnteriorId);
+                    }
+                } else {
+                    // Si no era titular, solo actualizar la cuota de la inscripción anterior después
+                    // (se hará al final si la inscripción aún existe)
+                }
             }
             
-            // Vincular el miembro a la inscripción familiar
+            // Vincular el miembro a la nueva inscripción familiar
             miembro.setInscripcionId(inscripcion.getInscripcionId());
-            miembro.setEsTitular(false); // No es titular
+            miembro.setEsTitular(false); // No es titular en la nueva inscripción
             
             // Actualizar en la base de datos
             int filasActualizadas = socioRepository.updateSocio(miembro);
@@ -1020,14 +1047,30 @@ public class SociosApiController {
                 return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(error);
             }
             
-            // Actualizar la cuota de la inscripción familiar según los miembros actuales
+            // Si había una inscripción anterior y no era titular, actualizar su cuota
+            if (inscripcionAnteriorId != 0 && !eraTitular) {
+                Inscripcion inscripcionAnterior = inscripcionRepository.findInscripcionById(inscripcionAnteriorId);
+                if (inscripcionAnterior != null && "familiar".equals(inscripcionAnterior.getTipo())) {
+                    actualizarCuotaFamiliar(inscripcionAnteriorId);
+                }
+            }
+            
+            // Actualizar la cuota de la nueva inscripción familiar según los miembros actuales
             actualizarCuotaFamiliar(inscripcion.getInscripcionId());
             
             // Obtener la inscripción actualizada para mostrar la nueva cuota
             Inscripcion inscripcionActualizada = inscripcionRepository.findInscripcionById(inscripcion.getInscripcionId());
             
             Map<String, Object> response = new HashMap<>();
-            response.put("mensaje", "Miembro vinculado exitosamente a la inscripción familiar");
+            String mensaje = "Miembro vinculado exitosamente a la inscripción familiar";
+            if (inscripcionAnteriorId != 0) {
+                if (eraTitular) {
+                    mensaje += ". Se eliminó su inscripción anterior (ID: " + inscripcionAnteriorId + ") donde era titular";
+                } else {
+                    mensaje += ". Se desvinculó de su inscripción anterior (ID: " + inscripcionAnteriorId + ")";
+                }
+            }
+            response.put("mensaje", mensaje);
             response.put("inscripcionId", inscripcion.getInscripcionId());
             response.put("miembro", miembro);
             response.put("cuotaActualizada", inscripcionActualizada.getCuota());

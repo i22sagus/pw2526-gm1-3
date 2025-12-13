@@ -4,6 +4,7 @@
 /home/sergio/uni/25-26/pw/pruebaAPIS/pw2526-gm1-3/practica2/src/main/java/gm1_3/es/uco/pw/practica1/controller/EmbarcacionesApiController.java
 /home/sergio/uni/25-26/pw/pruebaAPIS/pw2526-gm1-3/practica2/src/main/java/gm1_3/es/uco/pw/practica1/controller/HomeController.java
 /home/sergio/uni/25-26/pw/pruebaAPIS/pw2526-gm1-3/practica2/src/main/java/gm1_3/es/uco/pw/practica1/controller/InscripcionesController.java
+/home/sergio/uni/25-26/pw/pruebaAPIS/pw2526-gm1-3/practica2/src/main/java/gm1_3/es/uco/pw/practica1/controller/PatronesApiController.java
 /home/sergio/uni/25-26/pw/pruebaAPIS/pw2526-gm1-3/practica2/src/main/java/gm1_3/es/uco/pw/practica1/controller/PatronesController.java
 /home/sergio/uni/25-26/pw/pruebaAPIS/pw2526-gm1-3/practica2/src/main/java/gm1_3/es/uco/pw/practica1/controller/SociosApiController.java
 /home/sergio/uni/25-26/pw/pruebaAPIS/pw2526-gm1-3/practica2/src/main/java/gm1_3/es/uco/pw/practica1/model/domain/Alquiler.java
