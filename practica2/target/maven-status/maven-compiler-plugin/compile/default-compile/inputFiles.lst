@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 c:\Users\daber\OneDrive\Escritorio\PW\pw2526-gm1-3\pw2526-gm1-3\practica2\src\main\java\gm1_3\es\uco\pw\practica1\controller\ActividadesApiController.java
 c:\Users\daber\OneDrive\Escritorio\PW\pw2526-gm1-3\pw2526-gm1-3\practica2\src\main\java\gm1_3\es\uco\pw\practica1\controller\AlquileresApiController.java
 c:\Users\daber\OneDrive\Escritorio\PW\pw2526-gm1-3\pw2526-gm1-3\practica2\src\main\java\gm1_3\es\uco\pw\practica1\controller\EmbarcacionesApiController.java
@@ -20,3 +21,27 @@ c:\Users\daber\OneDrive\Escritorio\PW\pw2526-gm1-3\pw2526-gm1-3\practica2\src\ma
 c:\Users\daber\OneDrive\Escritorio\PW\pw2526-gm1-3\pw2526-gm1-3\practica2\src\main\java\gm1_3\es\uco\pw\practica1\model\repository\ReservaRepository.java
 c:\Users\daber\OneDrive\Escritorio\PW\pw2526-gm1-3\pw2526-gm1-3\practica2\src\main\java\gm1_3\es\uco\pw\practica1\model\repository\SocioRepository.java
 c:\Users\daber\OneDrive\Escritorio\PW\pw2526-gm1-3\pw2526-gm1-3\practica2\src\main\java\gm1_3\es\uco\pw\practica1\Practica1Application.java
+=======
+/home/sergio/uni/25-26/pw/pruebaAPIS/pw2526-gm1-3/practica2/src/main/java/gm1_3/es/uco/pw/practica1/Practica1Application.java
+/home/sergio/uni/25-26/pw/pruebaAPIS/pw2526-gm1-3/practica2/src/main/java/gm1_3/es/uco/pw/practica1/controller/ActividadesApiController.java
+/home/sergio/uni/25-26/pw/pruebaAPIS/pw2526-gm1-3/practica2/src/main/java/gm1_3/es/uco/pw/practica1/controller/AlquileresApiController.java
+/home/sergio/uni/25-26/pw/pruebaAPIS/pw2526-gm1-3/practica2/src/main/java/gm1_3/es/uco/pw/practica1/controller/EmbarcacionesApiController.java
+/home/sergio/uni/25-26/pw/pruebaAPIS/pw2526-gm1-3/practica2/src/main/java/gm1_3/es/uco/pw/practica1/controller/HomeController.java
+/home/sergio/uni/25-26/pw/pruebaAPIS/pw2526-gm1-3/practica2/src/main/java/gm1_3/es/uco/pw/practica1/controller/InscripcionesController.java
+/home/sergio/uni/25-26/pw/pruebaAPIS/pw2526-gm1-3/practica2/src/main/java/gm1_3/es/uco/pw/practica1/controller/PatronesApiController.java
+/home/sergio/uni/25-26/pw/pruebaAPIS/pw2526-gm1-3/practica2/src/main/java/gm1_3/es/uco/pw/practica1/controller/PatronesController.java
+/home/sergio/uni/25-26/pw/pruebaAPIS/pw2526-gm1-3/practica2/src/main/java/gm1_3/es/uco/pw/practica1/controller/SociosApiController.java
+/home/sergio/uni/25-26/pw/pruebaAPIS/pw2526-gm1-3/practica2/src/main/java/gm1_3/es/uco/pw/practica1/model/domain/Alquiler.java
+/home/sergio/uni/25-26/pw/pruebaAPIS/pw2526-gm1-3/practica2/src/main/java/gm1_3/es/uco/pw/practica1/model/domain/Embarcacion.java
+/home/sergio/uni/25-26/pw/pruebaAPIS/pw2526-gm1-3/practica2/src/main/java/gm1_3/es/uco/pw/practica1/model/domain/Inscripcion.java
+/home/sergio/uni/25-26/pw/pruebaAPIS/pw2526-gm1-3/practica2/src/main/java/gm1_3/es/uco/pw/practica1/model/domain/Patron.java
+/home/sergio/uni/25-26/pw/pruebaAPIS/pw2526-gm1-3/practica2/src/main/java/gm1_3/es/uco/pw/practica1/model/domain/Reserva.java
+/home/sergio/uni/25-26/pw/pruebaAPIS/pw2526-gm1-3/practica2/src/main/java/gm1_3/es/uco/pw/practica1/model/domain/Socio.java
+/home/sergio/uni/25-26/pw/pruebaAPIS/pw2526-gm1-3/practica2/src/main/java/gm1_3/es/uco/pw/practica1/model/domain/Viajan.java
+/home/sergio/uni/25-26/pw/pruebaAPIS/pw2526-gm1-3/practica2/src/main/java/gm1_3/es/uco/pw/practica1/model/repository/AlquilerRepository.java
+/home/sergio/uni/25-26/pw/pruebaAPIS/pw2526-gm1-3/practica2/src/main/java/gm1_3/es/uco/pw/practica1/model/repository/EmbarcacionRepository.java
+/home/sergio/uni/25-26/pw/pruebaAPIS/pw2526-gm1-3/practica2/src/main/java/gm1_3/es/uco/pw/practica1/model/repository/InscripcionRepository.java
+/home/sergio/uni/25-26/pw/pruebaAPIS/pw2526-gm1-3/practica2/src/main/java/gm1_3/es/uco/pw/practica1/model/repository/PatronRepository.java
+/home/sergio/uni/25-26/pw/pruebaAPIS/pw2526-gm1-3/practica2/src/main/java/gm1_3/es/uco/pw/practica1/model/repository/ReservaRepository.java
+/home/sergio/uni/25-26/pw/pruebaAPIS/pw2526-gm1-3/practica2/src/main/java/gm1_3/es/uco/pw/practica1/model/repository/SocioRepository.java
+>>>>>>> e3ba1aebe83ae45ee34bf37b94575269c21b5c51

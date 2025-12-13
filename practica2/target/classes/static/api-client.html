@@ -399,13 +399,40 @@
                     Actualizar datos de socio
                 </h3>
                 <div class="endpoint-url">PATCH /api/socios/{dni}</div>
+                <p style="margin-bottom: 15px; color: #666; font-size: 14px;">
+                    Actualiza los campos que desees. Los campos vacíos no se actualizarán.
+                </p>
                 <div class="form-group">
                     <label>DNI del socio a actualizar:</label>
-                    <input type="text" id="socio-update-dni" placeholder="DNI">
+                    <input type="text" id="socio-update-dni" placeholder="12345678A" required>
+                </div>
+                <div class="row">
+                    <div class="form-group">
+                        <label>Nombre (opcional):</label>
+                        <input type="text" id="socio-update-nombre" placeholder="Nuevo nombre">
+                    </div>
+                    <div class="form-group">
+                        <label>Apellidos (opcional):</label>
+                        <input type="text" id="socio-update-apellidos" placeholder="Nuevos apellidos">
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="form-group">
+                        <label>Fecha de Nacimiento (opcional):</label>
+                        <input type="date" id="socio-update-fecha">
+                    </div>
+                    <div class="form-group">
+                        <label>Dirección (opcional):</label>
+                        <input type="text" id="socio-update-direccion" placeholder="Nueva dirección">
+                    </div>
                 </div>
                 <div class="form-group">
-                    <label>Dirección nueva:</label>
-                    <input type="text" id="socio-update-direccion" placeholder="Dirección">
+                    <label>Título de Patrón:</label>
+                    <select id="socio-update-titulo-patron">
+                        <option value="">No cambiar</option>
+                        <option value="true">Sí</option>
+                        <option value="false">No</option>
+                    </select>
                 </div>
                 <button class="execute-btn" onclick="updateSocio()">Ejecutar</button>
                 <div id="response-socio-update" class="response-container" style="display: none;"></div>
@@ -509,8 +536,13 @@
                 </h3>
                 <div class="endpoint-url">PATCH /api/inscripciones/{dniTitular}/vincular-miembro</div>
                 <p style="margin-bottom: 15px; color: #666; font-size: 14px;">
-                    La cuota se actualiza automáticamente según la edad del nuevo miembro.
+                    Vincula un socio existente a una inscripción familiar. Si el socio ya tiene una inscripción:
                 </p>
+                <ul style="margin-bottom: 15px; margin-left: 20px; color: #666; font-size: 14px;">
+                    <li>Si NO es titular: se desvincula automáticamente de su inscripción anterior</li>
+                    <li>Si ES titular: se elimina su inscripción anterior y se desvinculan todos sus miembros</li>
+                    <li>Las cuotas se actualizan automáticamente en ambas inscripciones</li>
+                </ul>
                 <div class="row">
                     <div class="form-group">
                         <label>DNI titular:</label>
@@ -1364,7 +1396,28 @@
 
         function updateSocio() {
             const dni = document.getElementById('socio-update-dni').value;
+<<<<<<< HEAD
             const body = {direccion: document.getElementById('socio-update-direccion').value };
+=======
+            const body = {};
+            
+            // Solo añadir campos que tengan valor
+            const nombre = document.getElementById('socio-update-nombre').value;
+            if (nombre) body.nombre = nombre;
+            
+            const apellidos = document.getElementById('socio-update-apellidos').value;
+            if (apellidos) body.apellidos = apellidos;
+            
+            const fecha = document.getElementById('socio-update-fecha').value;
+            if (fecha) body.fechaNacimiento = fecha;
+            
+            const direccion = document.getElementById('socio-update-direccion').value;
+            if (direccion) body.direccion = direccion;
+            
+            const tituloPatron = document.getElementById('socio-update-titulo-patron').value;
+            if (tituloPatron !== "") body.tituloPatron = tituloPatron === "true";
+            
+>>>>>>> e3ba1aebe83ae45ee34bf37b94575269c21b5c51
             apiCall(`${API_BASE}/api/socios/${dni}`, 'PATCH', body, 'response-socio-update');
         }
 
