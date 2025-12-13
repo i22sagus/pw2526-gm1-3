@@ -190,7 +190,72 @@ public class EmbarcacionesApiController {
     }
 
     /**
-     * API 6: Asignar un patrón a una embarcación (PATCH)
+     * API 6: Actualizar los campos de información de una embarcación, excepto la matrícula (PATCH)
+     * Ejemplo: PATCH /api/embarcaciones/ABC123
+     * Body: {"nombre": "Neptuno II", "tipo": "velero", "plazas": 10, "eslora": 13.0, "manga": 4.5, "calado": 2.2}
+     */
+    @PatchMapping(value = "/{matricula}", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<?> actualizarEmbarcacion(@PathVariable String matricula, @RequestBody Map<String, Object> payload) {
+        // Validar que la embarcación existe
+        Embarcacion embarcacionExistente = embarcacionRepo.findEmbarcacionByMatricula(matricula);
+        if (embarcacionExistente == null) {
+            return new ResponseEntity<>(HttpStatus.NOT_FOUND);
+        }
+        
+        try {
+            // Actualizar solo los campos proporcionados
+            if (payload.containsKey("nombre")) {
+                String nuevoNombre = (String) payload.get("nombre");
+                // Validar que el nuevo nombre no esté en uso por otra embarcación
+                boolean nombreExiste = embarcacionRepo.findAllEmbarcaciones().stream()
+                    .anyMatch(e -> !e.getMatricula().equals(matricula) && e.getNombre().equalsIgnoreCase(nuevoNombre));
+                if (nombreExiste) {
+                    return new ResponseEntity<>(HttpStatus.CONFLICT);
+                }
+                embarcacionExistente.setNombre(nuevoNombre);
+            }
+            if (payload.containsKey("tipo")) {
+                embarcacionExistente.setTipo((String) payload.get("tipo"));
+            }
+            if (payload.containsKey("plazas")) {
+                Integer plazas = ((Number) payload.get("plazas")).intValue();
+                if (plazas < 1) {
+                    return new ResponseEntity<>(HttpStatus.BAD_REQUEST);
+                }
+                embarcacionExistente.setPlazas(plazas);
+            }
+            if (payload.containsKey("eslora")) {
+                Float eslora = ((Number) payload.get("eslora")).floatValue();
+                if (eslora <= 0) {
+                    return new ResponseEntity<>(HttpStatus.BAD_REQUEST);
+                }
+                embarcacionExistente.setEslora(eslora);
+            }
+            if (payload.containsKey("manga")) {
+                Float manga = ((Number) payload.get("manga")).floatValue();
+                if (manga <= 0) {
+                    return new ResponseEntity<>(HttpStatus.BAD_REQUEST);
+                }
+                embarcacionExistente.setManga(manga);
+            }
+            if (payload.containsKey("calado")) {
+                Float calado = ((Number) payload.get("calado")).floatValue();
+                if (calado <= 0) {
+                    return new ResponseEntity<>(HttpStatus.BAD_REQUEST);
+                }
+                embarcacionExistente.setCalado(calado);
+            }
+            
+            embarcacionRepo.updateEmbarcacion(embarcacionExistente);
+            
+            return new ResponseEntity<>(embarcacionExistente, HttpStatus.OK);
+        } catch (Exception e) {
+            return new ResponseEntity<>(HttpStatus.BAD_REQUEST);
+        }
+    }
+
+    /**
+     * API 7: Vincular un patrón a una embarcación (PATCH)
      * Ejemplo: PATCH /api/embarcaciones/ABC123/patron
      * Body: {"dniPatron": "12345678A"}
      */
@@ -217,7 +282,7 @@ public class EmbarcacionesApiController {
         // Validar que el patrón no esté asignado a otra embarcación
         Embarcacion embarcacionActual = embarcacionRepo.findEmbarcacionByPatron(dniPatron);
         if (embarcacionActual != null && !embarcacionActual.getMatricula().equals(matricula)) {
-            return new ResponseEntity<>(HttpStatus.UNPROCESSABLE_ENTITY);
+            return new ResponseEntity<>(HttpStatus.CONFLICT);
         }
         
         // Asignar patrón
@@ -230,7 +295,28 @@ public class EmbarcacionesApiController {
     }
 
     /**
-     * API 7: Eliminar una embarcación (DELETE)
+     * API 8: Desvincular un patrón de una embarcación (PATCH)
+     * Ejemplo: PATCH /api/embarcaciones/ABC123/patron/desvincular
+     */
+    @PatchMapping(value = "/{matricula}/patron/desvincular", produces = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<?> desvincularPatron(@PathVariable String matricula) {
+        // Validar que la embarcación existe
+        Embarcacion embarcacion = embarcacionRepo.findEmbarcacionByMatricula(matricula);
+        if (embarcacion == null) {
+            return new ResponseEntity<>(HttpStatus.NOT_FOUND);
+        }
+        
+        // Desvincular patrón (asignar null)
+        embarcacionRepo.updatePatronEmbarcacion(matricula, null);
+        
+        // Obtener embarcación actualizada
+        embarcacion = embarcacionRepo.findEmbarcacionByMatricula(matricula);
+        
+        return new ResponseEntity<>(embarcacion, HttpStatus.OK);
+    }
+
+    /**
+     * API 9: Eliminar una embarcación si no está vinculada a ningún alquiler o reserva (DELETE)
      * Ejemplo: DELETE /api/embarcaciones/ABC123
      */
     @DeleteMapping(value = "/{matricula}")
@@ -241,23 +327,19 @@ public class EmbarcacionesApiController {
             return new ResponseEntity<>(HttpStatus.NOT_FOUND);
         }
         
-        // Verificar que no tenga alquileres futuros
-        List<Alquiler> alquileresFuturos = alquilerRepo.findAllAlquileres().stream()
-            .filter(alq -> alq.getMatricula().equals(matricula) && 
-                          alq.getFechaInicio().isAfter(LocalDate.now()))
+        List<Alquiler> alquileres = alquilerRepo.findAllAlquileres().stream()
+            .filter(alq -> alq.getMatricula().equals(matricula))
             .toList();
         
-        if (!alquileresFuturos.isEmpty()) {
+        if (!alquileres.isEmpty()) {
             return new ResponseEntity<>(HttpStatus.CONFLICT);
         }
         
-        // Verificar que no tenga reservas futuras
-        List<Reserva> reservasFuturas = reservaRepo.findAllReservas().stream()
-            .filter(res -> res.getMatricula().equals(matricula) && 
-                          res.getFecha().isAfter(LocalDate.now()))
+        List<Reserva> reservas = reservaRepo.findAllReservas().stream()
+            .filter(res -> res.getMatricula().equals(matricula))
             .toList();
         
-        if (!reservasFuturas.isEmpty()) {
+        if (!reservas.isEmpty()) {
             return new ResponseEntity<>(HttpStatus.CONFLICT);
         }
         
