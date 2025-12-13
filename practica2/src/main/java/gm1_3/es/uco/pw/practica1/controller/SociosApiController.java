@@ -202,7 +202,7 @@ public class SociosApiController {
      * Endpoint 4: Crear un socio en una inscripción familiar existente.
      * POST /api/socios/familiar
      * 
-     * @param requestBody Mapa con los datos del socio y el inscripcionId
+     * @param requestBody Mapa con los datos del socio y el DNI del titular o inscripcionId
      * @return Socio creado o mensaje de error
      */
     @PostMapping("/socios/familiar")
@@ -211,18 +211,11 @@ public class SociosApiController {
             // Validar datos obligatorios
             if (!requestBody.containsKey("dni") || requestBody.get("dni") == null) {
                 Map<String, String> error = new HashMap<>();
-                error.put("error", "El DNI es obligatorio");
-                return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
-            }
-            
-            if (!requestBody.containsKey("inscripcionId") || requestBody.get("inscripcionId") == null) {
-                Map<String, String> error = new HashMap<>();
-                error.put("error", "El ID de inscripción es obligatorio");
+                error.put("error", "El DNI del nuevo socio es obligatorio");
                 return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
             }
             
             String dni = requestBody.get("dni").toString();
-            int inscripcionId = Integer.parseInt(requestBody.get("inscripcionId").toString());
             
             // Verificar si el socio ya existe
             Socio socioExistente = socioRepository.findSocioByDni(dni);
@@ -230,6 +223,40 @@ public class SociosApiController {
                 Map<String, String> error = new HashMap<>();
                 error.put("error", "Ya existe un socio con DNI: " + dni);
                 return ResponseEntity.status(HttpStatus.CONFLICT).body(error);
+            }
+            
+            // Determinar el ID de inscripción
+            int inscripcionId;
+            
+            // Si se proporciona el DNI del titular, buscar su inscripción
+            if (requestBody.containsKey("dniTitular") && requestBody.get("dniTitular") != null) {
+                String dniTitular = requestBody.get("dniTitular").toString();
+                
+                // Buscar el socio titular
+                Socio titular = socioRepository.findSocioByDni(dniTitular);
+                if (titular == null) {
+                    Map<String, String> error = new HashMap<>();
+                    error.put("error", "No existe un socio con DNI del titular: " + dniTitular);
+                    return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error);
+                }
+                
+                // Verificar que es titular
+                if (!titular.isEsTitular()) {
+                    Map<String, String> error = new HashMap<>();
+                    error.put("error", "El socio con DNI " + dniTitular + " no es titular de una inscripción");
+                    return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
+                }
+                
+                inscripcionId = titular.getInscripcionId();
+            } 
+            // Si no se proporciona dniTitular, entonces el inscripcionId es obligatorio
+            else if (requestBody.containsKey("inscripcionId") && requestBody.get("inscripcionId") != null) {
+                inscripcionId = Integer.parseInt(requestBody.get("inscripcionId").toString());
+            } 
+            else {
+                Map<String, String> error = new HashMap<>();
+                error.put("error", "Debe proporcionar el DNI del titular (dniTitular) o el ID de inscripción (inscripcionId)");
+                return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
             }
             
             // Verificar que la inscripción existe
@@ -247,23 +274,57 @@ public class SociosApiController {
                 return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
             }
             
+            // Validar campos obligatorios del socio
+            if (!requestBody.containsKey("nombre") || requestBody.get("nombre") == null || requestBody.get("nombre").toString().trim().isEmpty()) {
+                Map<String, String> error = new HashMap<>();
+                error.put("error", "El nombre es obligatorio");
+                return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
+            }
+            
+            if (!requestBody.containsKey("apellidos") || requestBody.get("apellidos") == null || requestBody.get("apellidos").toString().trim().isEmpty()) {
+                Map<String, String> error = new HashMap<>();
+                error.put("error", "Los apellidos son obligatorios");
+                return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
+            }
+            
+            if (!requestBody.containsKey("fechaNacimiento") || requestBody.get("fechaNacimiento") == null) {
+                Map<String, String> error = new HashMap<>();
+                error.put("error", "La fecha de nacimiento es obligatoria (formato: YYYY-MM-DD)");
+                return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
+            }
+            
+            if (!requestBody.containsKey("direccion") || requestBody.get("direccion") == null || requestBody.get("direccion").toString().trim().isEmpty()) {
+                Map<String, String> error = new HashMap<>();
+                error.put("error", "La dirección es obligatoria");
+                return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
+            }
+            
+            if (!requestBody.containsKey("tituloPatron") || requestBody.get("tituloPatron") == null) {
+                Map<String, String> error = new HashMap<>();
+                error.put("error", "El campo tituloPatron es obligatorio (true/false)");
+                return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
+            }
+            
             // Crear el nuevo socio
             Socio nuevoSocio = new Socio();
             nuevoSocio.setDni(dni);
-            nuevoSocio.setNombre(requestBody.getOrDefault("nombre", "").toString());
-            nuevoSocio.setApellidos(requestBody.getOrDefault("apellidos", "").toString());
+            nuevoSocio.setNombre(requestBody.get("nombre").toString().trim());
+            nuevoSocio.setApellidos(requestBody.get("apellidos").toString().trim());
             
             // Procesar fecha de nacimiento
-            if (requestBody.containsKey("fechaNacimiento")) {
+            try {
                 nuevoSocio.setFechaNacimiento(LocalDate.parse(requestBody.get("fechaNacimiento").toString()));
+            } catch (Exception e) {
+                Map<String, String> error = new HashMap<>();
+                error.put("error", "Formato de fecha de nacimiento inválido. Use formato YYYY-MM-DD");
+                return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
             }
             
-            nuevoSocio.setDireccion(requestBody.getOrDefault("direccion", "").toString());
+            nuevoSocio.setDireccion(requestBody.get("direccion").toString().trim());
             nuevoSocio.setFechaAlta(LocalDate.now());
             
             // Procesar título de patrón
-            boolean tituloPatron = requestBody.containsKey("tituloPatron") 
-                && Boolean.parseBoolean(requestBody.get("tituloPatron").toString());
+            boolean tituloPatron = Boolean.parseBoolean(requestBody.get("tituloPatron").toString());
             nuevoSocio.setTituloPatron(tituloPatron);
             
             // No es titular porque se une a una inscripción familiar existente

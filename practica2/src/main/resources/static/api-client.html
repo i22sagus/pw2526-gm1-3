@@ -315,22 +315,52 @@
             <div class="api-section">
                 <h3>
                     <span class="method-badge method-post">POST</span>
-                    Crear familiar / inscripción familiar
+                    Crear socio en inscripción familiar existente
                 </h3>
                 <div class="endpoint-url">POST /api/socios/familiar</div>
+                <p style="margin-bottom: 15px; color: #666; font-size: 14px;">
+                    Añade un nuevo socio a una inscripción familiar existente. Puede proporcionar el DNI del titular 
+                    o el ID de inscripción directamente.
+                </p>
                 <div class="row">
                     <div class="form-group">
-                        <label>DNI del titular:</label>
-                        <input type="text" id="familiar-titular-dni" placeholder="DNI titular">
+                        <label>DNI del titular (opcional si proporciona inscripcionId):</label>
+                        <input type="text" id="familiar-titular-dni" placeholder="12345678A">
                     </div>
                     <div class="form-group">
-                        <label>DNI del nuevo familiar:</label>
-                        <input type="text" id="familiar-dni" placeholder="DNI familiar">
+                        <label>ID de Inscripción (opcional si proporciona dniTitular):</label>
+                        <input type="number" id="familiar-inscripcion-id" placeholder="Ej: 1">
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="form-group">
+                        <label>DNI del nuevo socio:</label>
+                        <input type="text" id="familiar-dni" placeholder="87654321B" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Nombre:</label>
+                        <input type="text" id="familiar-nombre" placeholder="Juan" required>
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="form-group">
+                        <label>Apellidos:</label>
+                        <input type="text" id="familiar-apellidos" placeholder="García López" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Fecha de Nacimiento:</label>
+                        <input type="date" id="familiar-fecha-nacimiento" required>
                     </div>
                 </div>
                 <div class="form-group">
-                    <label>Nombre:</label>
-                    <input type="text" id="familiar-nombre" placeholder="Nombre familiar">
+                    <label>Dirección:</label>
+                    <input type="text" id="familiar-direccion" placeholder="Calle Ejemplo 123" required>
+                </div>
+                <div class="form-group">
+                    <label>
+                        <input type="checkbox" id="familiar-titulo-patron">
+                        Tiene título de patrón
+                    </label>
                 </div>
                 <button class="execute-btn" onclick="createFamiliar()">Ejecutar</button>
                 <div id="response-familiar-create" class="response-container" style="display: none;"></div>
@@ -1007,11 +1037,26 @@
         }
 
         function createFamiliar() {
+            const dniTitular = document.getElementById('familiar-titular-dni').value;
+            const inscripcionId = document.getElementById('familiar-inscripcion-id').value;
+            
             const body = {
-                dniTitular: document.getElementById('familiar-titular-dni').value,
                 dni: document.getElementById('familiar-dni').value,
-                nombre: document.getElementById('familiar-nombre').value
+                nombre: document.getElementById('familiar-nombre').value,
+                apellidos: document.getElementById('familiar-apellidos').value,
+                fechaNacimiento: document.getElementById('familiar-fecha-nacimiento').value,
+                direccion: document.getElementById('familiar-direccion').value,
+                tituloPatron: document.getElementById('familiar-titulo-patron').checked
             };
+            
+            // Añadir dniTitular o inscripcionId según lo que el usuario haya proporcionado
+            if (dniTitular) {
+                body.dniTitular = dniTitular;
+            }
+            if (inscripcionId) {
+                body.inscripcionId = parseInt(inscripcionId);
+            }
+            
             apiCall(`${API_BASE}/api/socios/familiar`, 'POST', body, 'response-familiar-create');
         }
 
