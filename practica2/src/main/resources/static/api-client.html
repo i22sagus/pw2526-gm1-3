@@ -870,7 +870,53 @@
                 <div id="response-actividad-create" class="response-container" style="display: none;"></div>
             </div>
 
-            <!-- (Sección "Reservar plaza en actividad" eliminada) -->
+            <!-- PATCH: Modificar fecha de una reserva futura -->
+            <div class="api-section">
+                <h3>
+                    <span class="method-badge method-patch">PATCH</span>
+                    Modificar fecha de reserva (solo si embarcación disponible)
+                </h3>
+                <div class="endpoint-url">PATCH /api/actividades/{id}/fecha</div>
+                <div class="row">
+                    <div class="form-group">
+                        <label>ID reserva:</label>
+                        <input type="number" id="mod-fecha-reserva-id" placeholder="ID reserva">
+                    </div>
+                    <div class="form-group">
+                        <label>Nueva fecha:</label>
+                        <input type="date" id="mod-fecha-reserva-nueva">
+                    </div>
+                </div>
+                <p style="margin-bottom: 10px; color: #666; font-size: 13px;">La nueva fecha debe ser posterior a la actual y la embarcación asignada debe estar disponible.</p>
+                <button class="execute-btn" onclick="modificarFechaReserva()">Ejecutar</button>
+                <div id="response-modificar-fecha" class="response-container" style="display: none;"></div>
+            </div>
+
+            <!-- PATCH: Modificar datos de la reserva (descripción y número de plazas) -->
+            <div class="api-section">
+                <h3>
+                    <span class="method-badge method-patch">PATCH</span>
+                    Modificar datos de la reserva (proposito y numPlazas)
+                </h3>
+                <div class="endpoint-url">PATCH /api/actividades/{id}</div>
+                <div class="row">
+                    <div class="form-group">
+                        <label>ID reserva:</label>
+                        <input type="number" id="mod-datos-reserva-id" placeholder="ID reserva">
+                    </div>
+                    <div class="form-group">
+                        <label>Número de plazas (sin patrón):</label>
+                        <input type="number" id="mod-datos-reserva-plazas" placeholder="Número de plazas">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Descripción / propósito:</label>
+                    <input type="text" id="mod-datos-reserva-proposito" placeholder="Nueva descripción (opcional)">
+                </div>
+                <p style="margin-bottom: 10px; color: #666; font-size: 13px;">Si cambia el número de plazas se comprobará que no supere la capacidad (plazas - 1 por patrón).</p>
+                <button class="execute-btn" onclick="modificarDatosReserva()">Ejecutar</button>
+                <div id="response-modificar-datos" class="response-container" style="display: none;"></div>
+            </div>
 
             <!-- (Removed old POST-based buscar embarcaciones) -->
 
@@ -1512,7 +1558,34 @@
             apiCall(`${API_BASE}/api/actividades/${id}`, 'DELETE', null, 'response-actividad-delete');
         }
 
-        // función reservarActividad eliminada (no disponible en esta versión del cliente)
+        function modificarFechaReserva() {
+            const id = document.getElementById('mod-fecha-reserva-id').value;
+            const nuevaFecha = document.getElementById('mod-fecha-reserva-nueva').value;
+            if (!id || !nuevaFecha) {
+                displayResponse('response-modificar-fecha', 400, { error: 'ID y nuevaFecha son obligatorios' });
+                return;
+            }
+            const body = { nuevaFecha };
+            apiCall(`${API_BASE}/api/actividades/${id}/fecha`, 'PATCH', body, 'response-modificar-fecha');
+        }
+
+        function modificarDatosReserva() {
+            const id = document.getElementById('mod-datos-reserva-id').value;
+            const numPlazas = document.getElementById('mod-datos-reserva-plazas').value;
+            const proposito = document.getElementById('mod-datos-reserva-proposito').value;
+            if (!id) {
+                displayResponse('response-modificar-datos', 400, { error: 'ID de reserva es obligatorio' });
+                return;
+            }
+            const body = {};
+            if (proposito && proposito.trim() !== '') body.proposito = proposito.trim();
+            if (numPlazas && numPlazas !== '') body.numPlazas = parseInt(numPlazas);
+            if (Object.keys(body).length === 0) {
+                displayResponse('response-modificar-datos', 400, { error: 'Debe proporcionar al menos un campo a modificar' });
+                return;
+            }
+            apiCall(`${API_BASE}/api/actividades/${id}`, 'PATCH', body, 'response-modificar-datos');
+        }
 
         // ========== EMBARCACIONES ==========
         function getAllEmbarcaciones() {
