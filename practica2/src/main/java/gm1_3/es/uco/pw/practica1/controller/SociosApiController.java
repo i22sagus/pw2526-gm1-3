@@ -1146,9 +1146,28 @@ public class SociosApiController {
                 return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
             }
             
-            // Desvincular el miembro
+            // Desvincular el miembro y crear una nueva inscripción individual
             int inscripcionIdAnterior = miembro.getInscripcionId();
-            miembro.setInscripcionId(0); // Quitar la vinculación con la inscripción
+            
+            // Crear una nueva inscripción individual para el socio desvinculado
+            Inscripcion nuevaInscripcion = new Inscripcion();
+            int nuevaInscripcionId = generarNuevoInscripcionId();
+            nuevaInscripcion.setInscripcionId(nuevaInscripcionId);
+            nuevaInscripcion.setTipo("Individual");
+            nuevaInscripcion.setCuota(300.0f);
+            nuevaInscripcion.setFechaCreacion(LocalDate.now());
+            
+            int filasInscripcion = inscripcionRepository.addInscripcion(nuevaInscripcion);
+            
+            if (filasInscripcion == 0) {
+                Map<String, String> error = new HashMap<>();
+                error.put("error", "Error al crear la nueva inscripción individual para el miembro");
+                return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(error);
+            }
+            
+            // Actualizar el socio con la nueva inscripción individual
+            miembro.setInscripcionId(nuevaInscripcionId);
+            miembro.setEsTitular(true); // Ahora es titular de su propia inscripción individual
             
             // Actualizar en la base de datos
             int filasActualizadas = socioRepository.updateSocio(miembro);
@@ -1162,13 +1181,15 @@ public class SociosApiController {
             // Actualizar la cuota de la inscripción familiar según los miembros actuales
             actualizarCuotaFamiliar(inscripcionIdAnterior);
             
-            // Obtener la inscripción actualizada para mostrar la nueva cuota
-            Inscripcion inscripcionActualizada = inscripcionRepository.findInscripcionById(inscripcionIdAnterior);
+            // Obtener la inscripción familiar actualizada
+            Inscripcion inscripcionFamiliarActualizada = inscripcionRepository.findInscripcionById(inscripcionIdAnterior);
             
             Map<String, Object> response = new HashMap<>();
-            response.put("mensaje", "Miembro desvinculado exitosamente de la inscripción familiar");
+            response.put("mensaje", "Miembro desvinculado exitosamente de la inscripción familiar y creada una nueva inscripción individual");
             response.put("socio", miembro);
-            response.put("cuotaActualizada", inscripcionActualizada.getCuota());
+            response.put("nuevaInscripcionId", nuevaInscripcionId);
+            response.put("cuotaIndividual", 300.0f);
+            response.put("cuotaFamiliarActualizada", inscripcionFamiliarActualizada.getCuota());
             
             return ResponseEntity.ok(response);
             

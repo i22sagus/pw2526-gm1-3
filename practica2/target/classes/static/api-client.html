@@ -1396,9 +1396,6 @@
 
         function updateSocio() {
             const dni = document.getElementById('socio-update-dni').value;
-<<<<<<< HEAD
-            const body = {direccion: document.getElementById('socio-update-direccion').value };
-=======
             const body = {};
             
             // Solo añadir campos que tengan valor
@@ -1417,7 +1414,6 @@
             const tituloPatron = document.getElementById('socio-update-titulo-patron').value;
             if (tituloPatron !== "") body.tituloPatron = tituloPatron === "true";
             
->>>>>>> e3ba1aebe83ae45ee34bf37b94575269c21b5c51
             apiCall(`${API_BASE}/api/socios/${dni}`, 'PATCH', body, 'response-socio-update');
         }
 
@@ -1460,72 +1456,29 @@
         function vincularMiembro() {
             const dniTitular = document.getElementById('vincular-titular-dni').value;
             const dniMiembro = document.getElementById('vincular-miembro-dni').value;
-            apiCall(`${API_BASE}/api/inscripciones/${dniTitular}/vincular-miembro`, 'PATCH', {dniMiembro }, 'response-vincular-miembro');
+            if (!dniTitular || !dniMiembro) {
+                displayResponse('response-vincular-miembro', 400, { error: 'DNI titular y DNI miembro son obligatorios' });
+                return;
+            }
+            displayResponse('response-vincular-miembro', 0, { mensaje: 'Ejecutando vinculación...' });
+            apiCall(`${API_BASE}/api/inscripciones/${dniTitular}/vincular-miembro`, 'PATCH', { dniMiembro }, 'response-vincular-miembro');
         }
 
         function desvincularMiembro() {
             const dniTitular = document.getElementById('desvincular-titular-dni').value;
             const dniMiembro = document.getElementById('desvincular-miembro-dni').value;
-            apiCall(`${API_BASE}/api/inscripciones/${dniTitular}/desvincular-miembro`, 'PATCH', {dniMiembro }, 'response-desvincular-miembro');
+            if (!dniTitular || !dniMiembro) {
+                displayResponse('response-desvincular-miembro', 400, { error: 'DNI titular y DNI miembro son obligatorios' });
+                return;
+            }
+            displayResponse('response-desvincular-miembro', 0, { mensaje: 'Ejecutando desvinculación...' });
+            apiCall(`${API_BASE}/api/inscripciones/${dniTitular}/desvincular-miembro`, 'PATCH', { dniMiembro }, 'response-desvincular-miembro');
         }
 
         function deleteInscripcionTitular() {
             const dni = document.getElementById('delete-inscripcion-titular-dni').value;
             apiCall(`${API_BASE}/api/inscripciones/titular/${dni}`, 'DELETE', null, 'response-delete-inscripcion-titular');
         }
-
-        // ========== ALQUILERES ==========
-        function getAllActividades() {
-apiCall(`${API_BASE}/api/actividades`, 'GET', null, 'response-actividades-all');
-}
-
-function getActividadesFuturas() {
-const fecha = document.getElementById('actividad-fecha-futuras').value;
-apiCall(`${API_BASE}/api/actividades/futuras?fecha=${fecha}`, 'GET', null, 'response-actividades-futuras');
-}
-
-function getActividadById() {
-const id = document.getElementById('actividad-id-get').value;
-apiCall(`${API_BASE}/api/actividades/${id}`, 'GET', null, 'response-actividad-id');
-}
-
-function getEmbarcacionesDisponiblesActividad() {
-const desde = document.getElementById('actividad-fecha-desde').value;
-const hasta = document.getElementById('actividad-fecha-hasta').value;
-apiCall(`${API_BASE}/api/actividades/disponibles?desde=${desde}&hasta=${hasta}`, 'GET', null, 'response-act-disponibles');
-}
-
-function createActividad() {
-const body = {
-dniSocio: document.getElementById('actividad-create-dni').value,
-matricula: document.getElementById('actividad-create-matricula').value,
-fecha: document.getElementById('actividad-create-fecha').value,
-numPlazas: parseInt(document.getElementById('actividad-create-plazas').value),
-proposito: document.getElementById('actividad-create-proposito').value
-};
-apiCall(`${API_BASE}/api/actividades`, 'POST', body, 'response-actividad-create');
-}
-
-function modificarFechaActividad() {
-const id = document.getElementById('actividad-modificar-fecha-id').value;
-const body = { nuevaFecha: document.getElementById('actividad-modificar-fecha-nueva').value };
-apiCall(`${API_BASE}/api/actividades/${id}/fecha`, 'PATCH', body, 'response-actividad-modificar-fecha');
-}
-
-function modificarDatosActividad() {
-const id = document.getElementById('actividad-modificar-datos-id').value;
-const body = {};
-const proposito = document.getElementById('actividad-modificar-datos-proposito').value;
-if (proposito) body.proposito = proposito;
-const plazas = document.getElementById('actividad-modificar-datos-plazas').value;
-if (plazas) body.numPlazas = parseInt(plazas);
-apiCall(`${API_BASE}/api/actividades/${id}`, 'PATCH', body, 'response-actividad-modificar-datos');
-}
-
-function deleteActividad() {
-const id = document.getElementById('actividad-delete-id').value;
-apiCall(`${API_BASE}/api/actividades/${id}`, 'DELETE', null, 'response-actividad-delete');
-}
 
         // ========== ACTIVIDADES ==========
         function getAllActividades() {
