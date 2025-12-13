@@ -1271,7 +1271,7 @@
                 </h3>
                 <div class="endpoint-url">PATCH /api/patrones/{dniPatron}</div>
                 <p style="margin-bottom: 15px; color: #666; font-size: 14px;">
-                    Solo se actualizarán los campos proporcionados. El DNI no se puede cambiar.
+                    Solo se actualizarán los campos proporcionados. El DNI, y fechas de nacimiento y del titulo no se pueden cambiar.
                 </p>
                 <div class="form-group">
                     <label>DNI del patrón:</label>
@@ -1287,16 +1287,7 @@
                         <input type="text" id="patron-update-apellidos" placeholder="García López">
                     </div>
                 </div>
-                <div class="row">
-                    <div class="form-group">
-                        <label>Fecha de Nacimiento (opcional):</label>
-                        <input type="date" id="patron-update-fecha-nacimiento">
-                    </div>
-                    <div class="form-group">
-                        <label>Fecha del Título (opcional):</label>
-                        <input type="date" id="patron-update-fecha-titulo">
-                    </div>
-                </div>
+                
                 <div class="form-group">
                     <label>Tipo (opcional):</label>
                     <select id="patron-update-tipo">
