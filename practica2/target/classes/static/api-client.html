@@ -255,6 +255,9 @@
                     Crear nuevo socio (con inscripción individual)
                 </h3>
                 <div class="endpoint-url">POST /api/socios</div>
+                <p style="margin-bottom: 15px; color: #666; font-size: 14px;">
+                    ⚠️ <strong>Cuota individual: 300€</strong> | El socio debe ser mayor de edad (18 años).
+                </p>
                 <div class="row">
                     <div class="form-group">
                         <label>DNI:</label>
@@ -311,6 +314,24 @@
                 <div id="response-inscripciones-fam" class="response-container" style="display: none;"></div>
             </div>
 
+            <!-- GET: Inscripción por DNI del titular -->
+            <div class="api-section">
+                <h3>
+                    <span class="method-badge method-get">GET</span>
+                    Obtener inscripción por DNI del titular
+                </h3>
+                <div class="endpoint-url">GET /api/inscripciones/titular/{dni}</div>
+                <p style="margin-bottom: 15px; color: #666; font-size: 14px;">
+                    Devuelve la información completa de la inscripción, el titular y todos los miembros asociados.
+                </p>
+                <div class="form-group">
+                    <label>DNI del titular:</label>
+                    <input type="text" id="inscripcion-titular-dni" placeholder="12345678A">
+                </div>
+                <button class="execute-btn" onclick="getInscripcionByTitular()">Ejecutar</button>
+                <div id="response-inscripcion-titular" class="response-container" style="display: none;"></div>
+            </div>
+
             <!-- POST: Crear familiar (inscripción familiar) -->
             <div class="api-section">
                 <h3>
@@ -321,6 +342,9 @@
                 <p style="margin-bottom: 15px; color: #666; font-size: 14px;">
                     Añade un nuevo socio a una inscripción familiar existente. Puede proporcionar el DNI del titular 
                     o el ID de inscripción directamente.
+                </p>
+                <p style="margin-bottom: 15px; color: #2196f3; font-size: 14px; font-weight: 500;">
+                    💰 <strong>Cuota familiar dinámica:</strong> Adultos (≥18 años): 1º=300€, 2º=+250€ | Hijos: +100€/cada uno
                 </p>
                 <div class="row">
                     <div class="form-group">
@@ -404,21 +428,54 @@
             <div class="api-section">
                 <h3>
                     <span class="method-badge method-post">POST</span>
-                    Crear / Registrar inscripción
+                    Crear inscripción con socio titular
                 </h3>
                 <div class="endpoint-url">POST /api/inscripciones</div>
+                <p style="margin-bottom: 15px; color: #666; font-size: 14px;">
+                    Crea una nueva inscripción y su socio titular. Se requieren todos los datos del socio.
+                </p>
+                <p style="margin-bottom: 15px; color: #2196f3; font-size: 14px; font-weight: 500;">
+                    💰 <strong>Cuotas:</strong> Individual: 300€ fija | Familiar: 300€ base (se actualiza al añadir miembros)
+                    <br>⚠️ El titular debe ser mayor de edad (18 años)
+                </p>
                 <div class="row">
                     <div class="form-group">
-                        <label>DNI del titular (o socio):</label>
-                        <input type="text" id="inscripcion-dni" placeholder="DNI">
+                        <label>DNI del titular:</label>
+                        <input type="text" id="inscripcion-dni" placeholder="12345678A" required>
                     </div>
                     <div class="form-group">
-                        <label>Tipo (individual/familiar):</label>
+                        <label>Tipo de inscripción:</label>
                         <select id="inscripcion-tipo">
-                            <option value="individual">individual</option>
-                            <option value="familiar">familiar</option>
+                            <option value="individual">Individual</option>
+                            <option value="familiar">Familiar</option>
                         </select>
                     </div>
+                </div>
+                <div class="row">
+                    <div class="form-group">
+                        <label>Nombre:</label>
+                        <input type="text" id="inscripcion-nombre" placeholder="Juan" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Apellidos:</label>
+                        <input type="text" id="inscripcion-apellidos" placeholder="García López" required>
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="form-group">
+                        <label>Fecha de Nacimiento:</label>
+                        <input type="date" id="inscripcion-fecha-nacimiento" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Dirección:</label>
+                        <input type="text" id="inscripcion-direccion" placeholder="Calle Ejemplo 123" required>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>
+                        <input type="checkbox" id="inscripcion-titulo-patron">
+                        Tiene título de patrón
+                    </label>
                 </div>
                 <button class="execute-btn" onclick="createInscripcion()">Ejecutar</button>
                 <div id="response-inscripcion-create" class="response-container" style="display: none;"></div>
@@ -431,6 +488,9 @@
                     Convertir inscripción en familiar
                 </h3>
                 <div class="endpoint-url">PUT /api/inscripciones/{dniTitular}/convertir-familiar</div>
+                <p style="margin-bottom: 15px; color: #666; font-size: 14px;">
+                    Convierte una inscripción individual a familiar. La cuota se recalcula automáticamente.
+                </p>
                 <div class="form-group">
                     <label>DNI titular:</label>
                     <input type="text" id="convertir-titular-dni" placeholder="DNI titular">
@@ -446,6 +506,9 @@
                     Vincular miembro a inscripción familiar
                 </h3>
                 <div class="endpoint-url">PATCH /api/inscripciones/{dniTitular}/vincular-miembro</div>
+                <p style="margin-bottom: 15px; color: #666; font-size: 14px;">
+                    La cuota se actualiza automáticamente según la edad del nuevo miembro.
+                </p>
                 <div class="row">
                     <div class="form-group">
                         <label>DNI titular:</label>
@@ -466,6 +529,9 @@
                     Desvincular miembro de inscripción familiar
                 </h3>
                 <div class="endpoint-url">PATCH /api/inscripciones/{dniTitular}/desvincular-miembro</div>
+                <p style="margin-bottom: 15px; color: #666; font-size: 14px;">
+                    La cuota se actualiza automáticamente al eliminar el miembro.
+                </p>
                 <div class="row">
                     <div class="form-group">
                         <label>DNI titular:</label>
@@ -1079,10 +1145,21 @@
             apiCall(`${API_BASE}/api/inscripciones/familiares`, 'GET', null, 'response-inscripciones-fam');
         }
 
+        function getInscripcionByTitular() {
+            const dni = document.getElementById('inscripcion-titular-dni').value;
+            apiCall(`${API_BASE}/api/inscripciones/titular/${dni}`, 'GET', null, 'response-inscripcion-titular');
+        }
+
         function createInscripcion() {
-            const dni = document.getElementById('inscripcion-dni').value;
-            const tipo = document.getElementById('inscripcion-tipo').value;
-            const body = { dniTitular: dni, tipo };
+            const body = {
+                dniTitular: document.getElementById('inscripcion-dni').value,
+                tipo: document.getElementById('inscripcion-tipo').value,
+                nombre: document.getElementById('inscripcion-nombre').value,
+                apellidos: document.getElementById('inscripcion-apellidos').value,
+                fechaNacimiento: document.getElementById('inscripcion-fecha-nacimiento').value,
+                direccion: document.getElementById('inscripcion-direccion').value,
+                tituloPatron: document.getElementById('inscripcion-titulo-patron').checked
+            };
             apiCall(`${API_BASE}/api/inscripciones`, 'POST', body, 'response-inscripcion-create');
         }
 

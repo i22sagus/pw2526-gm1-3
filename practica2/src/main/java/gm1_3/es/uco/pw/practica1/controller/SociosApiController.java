@@ -131,6 +131,24 @@ public class SociosApiController {
                 return ResponseEntity.status(HttpStatus.CONFLICT).body(error);
             }
             
+            // Validar fecha de nacimiento si se proporciona
+            LocalDate fechaNacimiento = null;
+            if (requestBody.containsKey("fechaNacimiento")) {
+                try {
+                    fechaNacimiento = LocalDate.parse(requestBody.get("fechaNacimiento").toString());
+                    // Validar que sea mayor de edad para inscripción individual
+                    if (!esMayorDeEdad(fechaNacimiento)) {
+                        Map<String, String> error = new HashMap<>();
+                        error.put("error", "El socio debe ser mayor de edad (18 años) para inscripción individual");
+                        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
+                    }
+                } catch (Exception e) {
+                    Map<String, String> error = new HashMap<>();
+                    error.put("error", "Formato de fecha de nacimiento inválido. Use formato YYYY-MM-DD");
+                    return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
+                }
+            }
+            
             // PASO 1: Crear una inscripción individual primero
             Inscripcion nuevaInscripcion = new Inscripcion();
             
@@ -138,7 +156,7 @@ public class SociosApiController {
             int nuevoInscripcionId = generarNuevoInscripcionId();
             nuevaInscripcion.setInscripcionId(nuevoInscripcionId);
             nuevaInscripcion.setTipo("individual");
-            nuevaInscripcion.setCuota(100.0f); // Cuota por defecto para inscripción individual
+            nuevaInscripcion.setCuota(300.0f); // Cuota fija para inscripción individual
             nuevaInscripcion.setFechaCreacion(LocalDate.now());
             
             // Insertar la inscripción
@@ -155,9 +173,9 @@ public class SociosApiController {
             nuevoSocio.setNombre(requestBody.getOrDefault("nombre", "").toString());
             nuevoSocio.setApellidos(requestBody.getOrDefault("apellidos", "").toString());
             
-            // Procesar fecha de nacimiento
-            if (requestBody.containsKey("fechaNacimiento")) {
-                nuevoSocio.setFechaNacimiento(LocalDate.parse(requestBody.get("fechaNacimiento").toString()));
+            // Asignar fecha de nacimiento ya validada
+            if (fechaNacimiento != null) {
+                nuevoSocio.setFechaNacimiento(fechaNacimiento);
             }
             
             nuevoSocio.setDireccion(requestBody.getOrDefault("direccion", "").toString());
@@ -341,9 +359,16 @@ public class SociosApiController {
                 return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(error);
             }
             
+            // Actualizar la cuota de la inscripción familiar según los miembros actuales
+            actualizarCuotaFamiliar(inscripcionId);
+            
+            // Obtener la inscripción actualizada para mostrar la nueva cuota
+            Inscripcion inscripcionActualizada = inscripcionRepository.findInscripcionById(inscripcionId);
+            
             Map<String, Object> response = new HashMap<>();
             response.put("mensaje", "Socio familiar creado exitosamente");
             response.put("socio", nuevoSocio);
+            response.put("cuotaActualizada", inscripcionActualizada.getCuota());
             
             return ResponseEntity.status(HttpStatus.CREATED).body(response);
             
@@ -516,13 +541,8 @@ public class SociosApiController {
             nuevaInscripcion.setTipo(tipo);
             
             // Establecer la cuota según el tipo
-            float cuota = 100.0f; // Cuota por defecto individual
-            if ("familiar".equals(tipo)) {
-                cuota = 150.0f; // Cuota para familiar
-            }
-            if (requestBody.containsKey("cuota")) {
-                cuota = Float.parseFloat(requestBody.get("cuota").toString());
-            }
+            // Individual: 300€ fija, Familiar: 300€ base (se actualizará con los miembros)
+            float cuota = 300.0f;
             nuevaInscripcion.setCuota(cuota);
             nuevaInscripcion.setFechaCreacion(LocalDate.now());
             
@@ -534,42 +554,85 @@ public class SociosApiController {
                 return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(error);
             }
             
-            // PASO 2: Rellenar los datos del socio titular y asociarlo a la inscripción
-            Socio nuevoSocio = new Socio();
-            nuevoSocio.setDni(dniTitular);
+            // PASO 2: Validar y rellenar los datos del socio titular
+            Map<String, Object> datosSocio;
             
-            // Obtener datos del socio desde el requestBody
+            // Determinar de dónde obtener los datos del socio
             if (requestBody.containsKey("socio") && requestBody.get("socio") instanceof Map) {
                 @SuppressWarnings("unchecked")
-                Map<String, Object> datosSocio = (Map<String, Object>) requestBody.get("socio");
-                
-                nuevoSocio.setNombre(datosSocio.getOrDefault("nombre", "").toString());
-                nuevoSocio.setApellidos(datosSocio.getOrDefault("apellidos", "").toString());
-                
-                if (datosSocio.containsKey("fechaNacimiento")) {
-                    nuevoSocio.setFechaNacimiento(LocalDate.parse(datosSocio.get("fechaNacimiento").toString()));
-                }
-                
-                nuevoSocio.setDireccion(datosSocio.getOrDefault("direccion", "").toString());
-                
-                boolean tituloPatron = datosSocio.containsKey("tituloPatron") 
-                    && Boolean.parseBoolean(datosSocio.get("tituloPatron").toString());
-                nuevoSocio.setTituloPatron(tituloPatron);
+                Map<String, Object> temp = (Map<String, Object>) requestBody.get("socio");
+                datosSocio = temp;
             } else {
-                // Si no se proporciona objeto socio, usar valores por defecto o del nivel superior
-                nuevoSocio.setNombre(requestBody.getOrDefault("nombre", "").toString());
-                nuevoSocio.setApellidos(requestBody.getOrDefault("apellidos", "").toString());
-                
-                if (requestBody.containsKey("fechaNacimiento")) {
-                    nuevoSocio.setFechaNacimiento(LocalDate.parse(requestBody.get("fechaNacimiento").toString()));
-                }
-                
-                nuevoSocio.setDireccion(requestBody.getOrDefault("direccion", "").toString());
-                
-                boolean tituloPatron = requestBody.containsKey("tituloPatron") 
-                    && Boolean.parseBoolean(requestBody.get("tituloPatron").toString());
-                nuevoSocio.setTituloPatron(tituloPatron);
+                // Si no hay objeto socio, usar el nivel superior del requestBody
+                datosSocio = requestBody;
             }
+            
+            // Validar campos obligatorios del socio titular
+            if (!datosSocio.containsKey("nombre") || datosSocio.get("nombre") == null || datosSocio.get("nombre").toString().trim().isEmpty()) {
+                // Eliminar la inscripción creada antes de retornar error
+                inscripcionRepository.deleteInscripcion(nuevoInscripcionId);
+                Map<String, String> error = new HashMap<>();
+                error.put("error", "El nombre del socio titular es obligatorio");
+                return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
+            }
+            
+            if (!datosSocio.containsKey("apellidos") || datosSocio.get("apellidos") == null || datosSocio.get("apellidos").toString().trim().isEmpty()) {
+                inscripcionRepository.deleteInscripcion(nuevoInscripcionId);
+                Map<String, String> error = new HashMap<>();
+                error.put("error", "Los apellidos del socio titular son obligatorios");
+                return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
+            }
+            
+            if (!datosSocio.containsKey("fechaNacimiento") || datosSocio.get("fechaNacimiento") == null) {
+                inscripcionRepository.deleteInscripcion(nuevoInscripcionId);
+                Map<String, String> error = new HashMap<>();
+                error.put("error", "La fecha de nacimiento del socio titular es obligatoria (formato: YYYY-MM-DD)");
+                return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
+            }
+            
+            if (!datosSocio.containsKey("direccion") || datosSocio.get("direccion") == null || datosSocio.get("direccion").toString().trim().isEmpty()) {
+                inscripcionRepository.deleteInscripcion(nuevoInscripcionId);
+                Map<String, String> error = new HashMap<>();
+                error.put("error", "La dirección del socio titular es obligatoria");
+                return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
+            }
+            
+            if (!datosSocio.containsKey("tituloPatron") || datosSocio.get("tituloPatron") == null) {
+                inscripcionRepository.deleteInscripcion(nuevoInscripcionId);
+                Map<String, String> error = new HashMap<>();
+                error.put("error", "El campo tituloPatron es obligatorio (true/false)");
+                return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
+            }
+            
+            // Crear el socio titular con todos los datos validados
+            Socio nuevoSocio = new Socio();
+            nuevoSocio.setDni(dniTitular);
+            nuevoSocio.setNombre(datosSocio.get("nombre").toString().trim());
+            nuevoSocio.setApellidos(datosSocio.get("apellidos").toString().trim());
+            
+            // Procesar fecha de nacimiento con manejo de errores
+            LocalDate fechaNacimientoTitular;
+            try {
+                fechaNacimientoTitular = LocalDate.parse(datosSocio.get("fechaNacimiento").toString());
+            } catch (Exception e) {
+                inscripcionRepository.deleteInscripcion(nuevoInscripcionId);
+                Map<String, String> error = new HashMap<>();
+                error.put("error", "Formato de fecha de nacimiento inválido. Use formato YYYY-MM-DD");
+                return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
+            }
+            
+            // Validar que el titular sea mayor de edad
+            if (!esMayorDeEdad(fechaNacimientoTitular)) {
+                inscripcionRepository.deleteInscripcion(nuevoInscripcionId);
+                Map<String, String> error = new HashMap<>();
+                error.put("error", "El socio titular debe ser mayor de edad (18 años)");
+                return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
+            }
+            
+            nuevoSocio.setFechaNacimiento(fechaNacimientoTitular);
+            
+            nuevoSocio.setDireccion(datosSocio.get("direccion").toString().trim());
+            nuevoSocio.setTituloPatron(Boolean.parseBoolean(datosSocio.get("tituloPatron").toString()));
             
             nuevoSocio.setFechaAlta(LocalDate.now());
             nuevoSocio.setEsTitular(true); // Es el titular de la inscripción
@@ -617,6 +680,68 @@ public class SociosApiController {
             .mapToInt(Inscripcion::getInscripcionId)
             .max()
             .orElse(0) + 1;
+    }
+
+    /**
+     * Verifica si un socio es mayor de edad (18 años o más).
+     * @param fechaNacimiento Fecha de nacimiento del socio
+     * @return true si es mayor de edad, false en caso contrario
+     */
+    private boolean esMayorDeEdad(LocalDate fechaNacimiento) {
+        if (fechaNacimiento == null) {
+            return false;
+        }
+        return LocalDate.now().minusYears(18).isAfter(fechaNacimiento) 
+            || LocalDate.now().minusYears(18).isEqual(fechaNacimiento);
+    }
+
+    /**
+     * Calcula la cuota de una inscripción familiar según sus miembros.
+     * - Titular (primer adulto): incluido en precio base
+     * - Segundo adulto: +250€
+     * - Hijos (menores de edad): +100€ cada uno
+     * @param inscripcionId ID de la inscripción
+     * @return Cuota calculada
+     */
+    private float calcularCuotaFamiliar(int inscripcionId) {
+        List<Socio> miembros = socioRepository.findSociosByInscripcion(inscripcionId);
+        
+        int adultos = 0;
+        int hijos = 0;
+        
+        for (Socio socio : miembros) {
+            if (esMayorDeEdad(socio.getFechaNacimiento())) {
+                adultos++;
+            } else {
+                hijos++;
+            }
+        }
+        
+        // Cuota base: primer adulto 300€
+        float cuota = 300.0f;
+        
+        // Segundo adulto: +250€
+        if (adultos >= 2) {
+            cuota += 250.0f;
+        }
+        
+        // Hijos: +100€ cada uno
+        cuota += (hijos * 100.0f);
+        
+        return cuota;
+    }
+
+    /**
+     * Actualiza la cuota de una inscripción familiar según sus miembros actuales.
+     * @param inscripcionId ID de la inscripción a actualizar
+     */
+    private void actualizarCuotaFamiliar(int inscripcionId) {
+        Inscripcion inscripcion = inscripcionRepository.findInscripcionById(inscripcionId);
+        if (inscripcion != null && "familiar".equals(inscripcion.getTipo())) {
+            float nuevaCuota = calcularCuotaFamiliar(inscripcionId);
+            inscripcion.setCuota(nuevaCuota);
+            inscripcionRepository.updateInscripcion(inscripcion);
+        }
     }
 
     // ========================================================================
@@ -782,7 +907,9 @@ public class SociosApiController {
             
             // Convertir a familiar
             inscripcion.setTipo("familiar");
-            inscripcion.setCuota(150.0f); // Actualizar cuota a tarifa familiar
+            
+            // Calcular la cuota según los miembros actuales (mínimo 300€ para el titular)
+            actualizarCuotaFamiliar(inscripcion.getInscripcionId());
             
             // Actualizar en la base de datos
             int filasActualizadas = inscripcionRepository.updateInscripcion(inscripcion);
@@ -793,9 +920,12 @@ public class SociosApiController {
                 return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(error);
             }
             
+            // Obtener la inscripción actualizada
+            Inscripcion inscripcionActualizada = inscripcionRepository.findInscripcionById(inscripcion.getInscripcionId());
+            
             Map<String, Object> response = new HashMap<>();
             response.put("mensaje", "Inscripción convertida a familiar exitosamente");
-            response.put("inscripcion", inscripcion);
+            response.put("inscripcion", inscripcionActualizada);
             
             return ResponseEntity.ok(response);
             
@@ -890,10 +1020,17 @@ public class SociosApiController {
                 return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(error);
             }
             
+            // Actualizar la cuota de la inscripción familiar según los miembros actuales
+            actualizarCuotaFamiliar(inscripcion.getInscripcionId());
+            
+            // Obtener la inscripción actualizada para mostrar la nueva cuota
+            Inscripcion inscripcionActualizada = inscripcionRepository.findInscripcionById(inscripcion.getInscripcionId());
+            
             Map<String, Object> response = new HashMap<>();
             response.put("mensaje", "Miembro vinculado exitosamente a la inscripción familiar");
             response.put("inscripcionId", inscripcion.getInscripcionId());
             response.put("miembro", miembro);
+            response.put("cuotaActualizada", inscripcionActualizada.getCuota());
             
             return ResponseEntity.ok(response);
             
@@ -967,6 +1104,7 @@ public class SociosApiController {
             }
             
             // Desvincular el miembro
+            int inscripcionIdAnterior = miembro.getInscripcionId();
             miembro.setInscripcionId(0); // Quitar la vinculación con la inscripción
             
             // Actualizar en la base de datos
@@ -978,9 +1116,16 @@ public class SociosApiController {
                 return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(error);
             }
             
+            // Actualizar la cuota de la inscripción familiar según los miembros actuales
+            actualizarCuotaFamiliar(inscripcionIdAnterior);
+            
+            // Obtener la inscripción actualizada para mostrar la nueva cuota
+            Inscripcion inscripcionActualizada = inscripcionRepository.findInscripcionById(inscripcionIdAnterior);
+            
             Map<String, Object> response = new HashMap<>();
             response.put("mensaje", "Miembro desvinculado exitosamente de la inscripción familiar");
             response.put("socio", miembro);
+            response.put("cuotaActualizada", inscripcionActualizada.getCuota());
             
             return ResponseEntity.ok(response);
             
