@@ -208,10 +208,11 @@ public class AlquileresApiController {
      */
     @PatchMapping(value = "/{id}/vincular-socio", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<?> vincularSocioAAlquiler(@PathVariable int id, @RequestBody Map<String, Object> payload) {
-        String dniSocio = (String) payload.get("dniSocio");
-        
-        if (dniSocio == null) {
-            return new ResponseEntity<>(HttpStatus.BAD_REQUEST);
+        // Accept either { "dniSocio": "..." } or { "dni": "..." } from clients
+        String dniSocio = payload.get("dniSocio") != null ? (String) payload.get("dniSocio") : (String) payload.get("dni");
+
+        if (dniSocio == null || dniSocio.isBlank()) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("error", "Se requiere 'dniSocio' en el cuerpo JSON"));
         }
         
         Alquiler alquiler = alquilerRepo.findAlquilerById(id);
@@ -229,8 +230,8 @@ public class AlquileresApiController {
             return new ResponseEntity<>(HttpStatus.NOT_FOUND);
         }
         
-        // No puede ser el titular
-        if (socio.getInscripcionId() == alquiler.getInscripcionId()) {
+        // No puede ser el titular del grupo de inscripción que hizo la reserva
+        if (socio.isEsTitular() && socio.getInscripcionId() == alquiler.getInscripcionId()) {
             return new ResponseEntity<>(HttpStatus.UNPROCESSABLE_ENTITY);
         }
         
@@ -246,19 +247,27 @@ public class AlquileresApiController {
             return new ResponseEntity<>(HttpStatus.UNPROCESSABLE_ENTITY);
         }
         
-        // Vincular socio
-        alquilerRepo.addViajero(dniSocio, id);
-        
-        // Actualizar plazas y precio
+        // Vincular socio en la tabla VIAJAN
+        int filasInsertadas = alquilerRepo.addViajero(dniSocio, id);
+        if (filasInsertadas <= 0) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of("error", "No se pudo añadir el viajero a la base de datos"));
+        }
+
+        // Actualizar plazas y precio en la tabla ALQUILER
         long dias = ChronoUnit.DAYS.between(alquiler.getFechaInicio(), alquiler.getFechaFin()) + 1;
         int nuevasPlazas = alquiler.getPlazas() + 1;
         float nuevoPrecio = nuevasPlazas * dias * 20.0f;
-        
+
         alquiler.setPlazas(nuevasPlazas);
         alquiler.setPrecioTotal(nuevoPrecio);
-        alquilerRepo.updateAlquiler(alquiler);
-        
-        return new ResponseEntity<>(alquiler, HttpStatus.OK);
+        int filasUpdate = alquilerRepo.updateAlquiler(alquiler);
+        if (filasUpdate <= 0) {
+            // intento de revertir la inserción en VIAJAN
+            alquilerRepo.removeViajero(dniSocio, id);
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of("error", "No se pudo actualizar el alquiler después de añadir el viajero"));
+        }
+
+        return ResponseEntity.ok(alquiler);
     }
 
     /**
@@ -267,10 +276,11 @@ public class AlquileresApiController {
      */
     @PatchMapping(value = "/{id}/desvincular-socio", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<?> desvincularSocioDelAlquiler(@PathVariable int id, @RequestBody Map<String, Object> payload) {
-        String dniSocio = (String) payload.get("dniSocio");
-        
-        if (dniSocio == null) {
-            return new ResponseEntity<>(HttpStatus.BAD_REQUEST);
+        // Accept either { "dniSocio": "..." } or { "dni": "..." }
+        String dniSocio = payload.get("dniSocio") != null ? (String) payload.get("dniSocio") : (String) payload.get("dni");
+
+        if (dniSocio == null || dniSocio.isBlank()) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("error", "Se requiere 'dniSocio' en el cuerpo JSON"));
         }
         
         Alquiler alquiler = alquilerRepo.findAlquilerById(id);
@@ -288,8 +298,8 @@ public class AlquileresApiController {
             return new ResponseEntity<>(HttpStatus.NOT_FOUND);
         }
         
-        // No puede ser el titular
-        if (socio.getInscripcionId() == alquiler.getInscripcionId()) {
+        // No puede ser el titular del grupo de inscripción que hizo la reserva
+        if (socio.isEsTitular() && socio.getInscripcionId() == alquiler.getInscripcionId()) {
             return new ResponseEntity<>(HttpStatus.UNPROCESSABLE_ENTITY);
         }
         
@@ -298,19 +308,27 @@ public class AlquileresApiController {
             return new ResponseEntity<>(HttpStatus.NOT_FOUND);
         }
         
-        // Desvincular socio
-        alquilerRepo.removeViajero(dniSocio, id);
-        
-        // Actualizar plazas y precio
+        // Desvincular socio de VIAJAN
+        int filasBorradas = alquilerRepo.removeViajero(dniSocio, id);
+        if (filasBorradas <= 0) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("error", "El viajero no está vinculado a ese alquiler"));
+        }
+
+        // Actualizar plazas y precio en ALQUILER
         long dias = ChronoUnit.DAYS.between(alquiler.getFechaInicio(), alquiler.getFechaFin()) + 1;
-        int nuevasPlazas = alquiler.getPlazas() - 1;
+        int nuevasPlazas = Math.max(0, alquiler.getPlazas() - 1);
         float nuevoPrecio = nuevasPlazas * dias * 20.0f;
-        
+
         alquiler.setPlazas(nuevasPlazas);
         alquiler.setPrecioTotal(nuevoPrecio);
-        alquilerRepo.updateAlquiler(alquiler);
-        
-        return new ResponseEntity<>(alquiler, HttpStatus.OK);
+        int filasUpdate = alquilerRepo.updateAlquiler(alquiler);
+        if (filasUpdate <= 0) {
+            // intento de revertir la eliminación en VIAJAN (reinsertar)
+            alquilerRepo.addViajero(dniSocio, id);
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of("error", "No se pudo actualizar el alquiler después de eliminar el viajero"));
+        }
+
+        return ResponseEntity.ok(alquiler);
     }
 
     /**
