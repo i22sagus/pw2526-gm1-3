@@ -812,8 +812,16 @@ public class SociosApiController {
     }
 
     /**
-     * Endpoint 10 (Semana 2): Eliminar un socio sin inscripción asociada.
+     * Endpoint 10 (Semana 2): Eliminar un socio con gestión automática de inscripciones.
      * DELETE /api/socios/{dni}
+     * 
+     * Comportamiento según el tipo de inscripción:
+     * - Inscripción individual: Se elimina el socio y la inscripción
+     * - Inscripción familiar (no titular): Se elimina solo el socio
+     * - Inscripción familiar (titular):
+     *   - Si hay otro miembro mayor de edad: Se elimina el titular y el siguiente mayor de edad pasa a ser titular
+     *   - Si NO hay otro mayor de edad: Se eliminan todos los socios y la inscripción
+     *   - Si está solo: Se elimina el socio y la inscripción
      * 
      * @param dni DNI del socio a eliminar
      * @return Mensaje de confirmación o error
@@ -830,26 +838,147 @@ public class SociosApiController {
                 return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error);
             }
             
-            // Verificar que el socio no tiene inscripción asociada
-            if (socio.getInscripcionId() != 0) {
+            // Verificar que el socio tiene inscripción
+            if (socio.getInscripcionId() == 0) {
                 Map<String, String> error = new HashMap<>();
-                error.put("error", "No se puede eliminar el socio porque está vinculado a la inscripción ID: " + socio.getInscripcionId());
-                return ResponseEntity.status(HttpStatus.CONFLICT).body(error);
+                error.put("error", "El socio no tiene inscripción asociada");
+                return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
             }
             
-            // Eliminar el socio
-            int filasEliminadas = socioRepository.deleteSocio(dni);
+            int inscripcionId = socio.getInscripcionId();
+            Inscripcion inscripcion = inscripcionRepository.findInscripcionById(inscripcionId);
             
-            if (filasEliminadas == 0) {
+            if (inscripcion == null) {
                 Map<String, String> error = new HashMap<>();
-                error.put("error", "Error al eliminar el socio");
+                error.put("error", "No se encontró la inscripción del socio");
+                return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error);
+            }
+            
+            Map<String, Object> response = new HashMap<>();
+            response.put("dni", dni);
+            
+            // CASO 1: INSCRIPCIÓN INDIVIDUAL
+            if ("individual".equalsIgnoreCase(inscripcion.getTipo())) {
+                // Eliminar el socio
+                int filasSocio = socioRepository.deleteSocio(dni);
+                if (filasSocio == 0) {
+                    Map<String, String> error = new HashMap<>();
+                    error.put("error", "Error al eliminar el socio");
+                    return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(error);
+                }
+                
+                // Eliminar la inscripción
+                int filasInscripcion = inscripcionRepository.deleteInscripcion(inscripcionId);
+                if (filasInscripcion == 0) {
+                    Map<String, String> error = new HashMap<>();
+                    error.put("error", "Error al eliminar la inscripción");
+                    return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(error);
+                }
+                
+                response.put("mensaje", "Socio e inscripción individual eliminados exitosamente");
+                response.put("inscripcionEliminada", inscripcionId);
+                return ResponseEntity.ok(response);
+            }
+            
+            // CASO 2 y 3: INSCRIPCIÓN FAMILIAR
+            List<Socio> miembros = socioRepository.findSociosByInscripcion(inscripcionId);
+            
+            // CASO 2: El socio NO es titular
+            if (!socio.isEsTitular()) {
+                // Eliminar solo el socio
+                int filasSocio = socioRepository.deleteSocio(dni);
+                if (filasSocio == 0) {
+                    Map<String, String> error = new HashMap<>();
+                    error.put("error", "Error al eliminar el socio");
+                    return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(error);
+                }
+                
+                // Actualizar la cuota de la inscripción familiar
+                actualizarCuotaFamiliar(inscripcionId);
+                
+                response.put("mensaje", "Socio eliminado exitosamente de la inscripción familiar");
+                response.put("inscripcionId", inscripcionId);
+                response.put("cuotaActualizada", inscripcionRepository.findInscripcionById(inscripcionId).getCuota());
+                return ResponseEntity.ok(response);
+            }
+            
+            // CASO 3: El socio ES TITULAR de inscripción familiar
+            // Si está solo en la inscripción
+            if (miembros.size() == 1) {
+                // Eliminar el socio
+                int filasSocio = socioRepository.deleteSocio(dni);
+                if (filasSocio == 0) {
+                    Map<String, String> error = new HashMap<>();
+                    error.put("error", "Error al eliminar el socio");
+                    return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(error);
+                }
+                
+                // Eliminar la inscripción
+                int filasInscripcion = inscripcionRepository.deleteInscripcion(inscripcionId);
+                if (filasInscripcion == 0) {
+                    Map<String, String> error = new HashMap<>();
+                    error.put("error", "Error al eliminar la inscripción");
+                    return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(error);
+                }
+                
+                response.put("mensaje", "Titular e inscripción familiar eliminados (estaba solo)");
+                response.put("inscripcionEliminada", inscripcionId);
+                return ResponseEntity.ok(response);
+            }
+            
+            // Buscar otro miembro mayor de edad para convertirlo en titular
+            Socio nuevoTitular = null;
+            for (Socio miembro : miembros) {
+                if (!miembro.getDni().equals(dni) && esMayorDeEdad(miembro.getFechaNacimiento())) {
+                    nuevoTitular = miembro;
+                    break;
+                }
+            }
+            
+            // Si hay otro mayor de edad: transferir titularidad
+            if (nuevoTitular != null) {
+                // Eliminar el titular actual
+                int filasSocio = socioRepository.deleteSocio(dni);
+                if (filasSocio == 0) {
+                    Map<String, String> error = new HashMap<>();
+                    error.put("error", "Error al eliminar el socio titular");
+                    return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(error);
+                }
+                
+                // Convertir al nuevo socio en titular
+                nuevoTitular.setEsTitular(true);
+                int filasActualizadas = socioRepository.updateSocio(nuevoTitular);
+                if (filasActualizadas == 0) {
+                    Map<String, String> error = new HashMap<>();
+                    error.put("error", "Error al asignar nuevo titular");
+                    return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(error);
+                }
+                
+                // Actualizar la cuota
+                actualizarCuotaFamiliar(inscripcionId);
+                
+                response.put("mensaje", "Titular eliminado y titularidad transferida exitosamente");
+                response.put("nuevoTitular", nuevoTitular.getDni());
+                response.put("inscripcionId", inscripcionId);
+                response.put("cuotaActualizada", inscripcionRepository.findInscripcionById(inscripcionId).getCuota());
+                return ResponseEntity.ok(response);
+            }
+            
+            // No hay otro mayor de edad: eliminar todos los socios y la inscripción
+            for (Socio miembro : miembros) {
+                socioRepository.deleteSocio(miembro.getDni());
+            }
+            
+            int filasInscripcion = inscripcionRepository.deleteInscripcion(inscripcionId);
+            if (filasInscripcion == 0) {
+                Map<String, String> error = new HashMap<>();
+                error.put("error", "Error al eliminar la inscripción");
                 return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(error);
             }
             
-            Map<String, String> response = new HashMap<>();
-            response.put("mensaje", "Socio eliminado exitosamente");
-            response.put("dni", dni);
-            
+            response.put("mensaje", "Titular eliminado. No había otro mayor de edad: todos los socios e inscripción eliminados");
+            response.put("sociosEliminados", miembros.size());
+            response.put("inscripcionEliminada", inscripcionId);
             return ResponseEntity.ok(response);
             
         } catch (Exception e) {

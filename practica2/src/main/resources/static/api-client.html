@@ -445,6 +445,15 @@
                     Eliminar socio
                 </h3>
                 <div class="endpoint-url">DELETE /api/socios/{dni}</div>
+                <p style="margin-bottom: 15px; color: #666; font-size: 14px;">
+                    <strong>Comportamiento automático según el tipo de inscripción:</strong><br>
+                    <strong>• Inscripción individual:</strong> Se elimina el socio y la inscripción<br>
+                    <strong>• Inscripción familiar (no titular):</strong> Se elimina solo el socio, se actualiza la cuota<br>
+                    <strong>• Inscripción familiar (titular):</strong><br>
+                    &nbsp;&nbsp;- Si hay otro miembro mayor de edad: Se elimina el titular y el siguiente mayor de edad pasa a ser titular<br>
+                    &nbsp;&nbsp;- Si NO hay otro mayor de edad: Se eliminan todos los socios y la inscripción<br>
+                    &nbsp;&nbsp;- Si está solo: Se elimina el socio y la inscripción
+                </p>
                 <div class="form-group">
                     <label>DNI del socio a borrar:</label>
                     <input type="text" id="socio-delete-dni" placeholder="DNI">
