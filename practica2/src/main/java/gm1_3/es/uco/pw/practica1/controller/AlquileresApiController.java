@@ -2,7 +2,6 @@ package gm1_3.es.uco.pw.practica1.controller;
 
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -336,7 +335,7 @@ public class AlquileresApiController {
         embarcacionRepo.updatePatronEmbarcacion(alquiler.getMatricula(), patronOriginal);
         
         // Eliminar alquiler
-        alquilerRepo.removeAlquiler(id);
+        alquilerRepo.deleteAlquiler(id);
         
         return new ResponseEntity<>(HttpStatus.NO_CONTENT);
     }

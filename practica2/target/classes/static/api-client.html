@@ -310,6 +310,160 @@
                 <button class="execute-btn" onclick="getInscripcionesFamiliares()">Ejecutar</button>
                 <div id="response-inscripciones-fam" class="response-container" style="display: none;"></div>
             </div>
+
+            <!-- POST: Crear familiar (inscripción familiar) -->
+            <div class="api-section">
+                <h3>
+                    <span class="method-badge method-post">POST</span>
+                    Crear familiar / inscripción familiar
+                </h3>
+                <div class="endpoint-url">POST /api/socios/familiar</div>
+                <div class="row">
+                    <div class="form-group">
+                        <label>DNI del titular:</label>
+                        <input type="text" id="familiar-titular-dni" placeholder="DNI titular">
+                    </div>
+                    <div class="form-group">
+                        <label>DNI del nuevo familiar:</label>
+                        <input type="text" id="familiar-dni" placeholder="DNI familiar">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Nombre:</label>
+                    <input type="text" id="familiar-nombre" placeholder="Nombre familiar">
+                </div>
+                <button class="execute-btn" onclick="createFamiliar()">Ejecutar</button>
+                <div id="response-familiar-create" class="response-container" style="display: none;"></div>
+            </div>
+
+            <!-- PATCH: Actualizar socio -->
+            <div class="api-section">
+                <h3>
+                    <span class="method-badge method-patch">PATCH</span>
+                    Actualizar datos de socio
+                </h3>
+                <div class="endpoint-url">PATCH /api/socios/{dni}</div>
+                <div class="form-group">
+                    <label>DNI del socio a actualizar:</label>
+                    <input type="text" id="socio-update-dni" placeholder="DNI">
+                </div>
+                <div class="form-group">
+                    <label>Dirección nueva:</label>
+                    <input type="text" id="socio-update-direccion" placeholder="Dirección">
+                </div>
+                <button class="execute-btn" onclick="updateSocio()">Ejecutar</button>
+                <div id="response-socio-update" class="response-container" style="display: none;"></div>
+            </div>
+
+            <!-- DELETE: Borrar socio -->
+            <div class="api-section">
+                <h3>
+                    <span class="method-badge method-delete">DELETE</span>
+                    Eliminar socio
+                </h3>
+                <div class="endpoint-url">DELETE /api/socios/{dni}</div>
+                <div class="form-group">
+                    <label>DNI del socio a borrar:</label>
+                    <input type="text" id="socio-delete-dni" placeholder="DNI">
+                </div>
+                <button class="execute-btn" onclick="deleteSocio()">Ejecutar</button>
+                <div id="response-socio-delete" class="response-container" style="display: none;"></div>
+            </div>
+
+            <!-- POST: Crear inscripción (titular o familiar genérico) -->
+            <div class="api-section">
+                <h3>
+                    <span class="method-badge method-post">POST</span>
+                    Crear / Registrar inscripción
+                </h3>
+                <div class="endpoint-url">POST /api/inscripciones</div>
+                <div class="row">
+                    <div class="form-group">
+                        <label>DNI del titular (o socio):</label>
+                        <input type="text" id="inscripcion-dni" placeholder="DNI">
+                    </div>
+                    <div class="form-group">
+                        <label>Tipo (individual/familiar):</label>
+                        <select id="inscripcion-tipo">
+                            <option value="individual">individual</option>
+                            <option value="familiar">familiar</option>
+                        </select>
+                    </div>
+                </div>
+                <button class="execute-btn" onclick="createInscripcion()">Ejecutar</button>
+                <div id="response-inscripcion-create" class="response-container" style="display: none;"></div>
+            </div>
+
+            <!-- PUT: Convertir inscripción en familiar -->
+            <div class="api-section">
+                <h3>
+                    <span class="method-badge method-post">PUT</span>
+                    Convertir inscripción en familiar
+                </h3>
+                <div class="endpoint-url">PUT /api/inscripciones/{dniTitular}/convertir-familiar</div>
+                <div class="form-group">
+                    <label>DNI titular:</label>
+                    <input type="text" id="convertir-titular-dni" placeholder="DNI titular">
+                </div>
+                <button class="execute-btn" onclick="convertirFamiliar()">Ejecutar</button>
+                <div id="response-convertir-familiar" class="response-container" style="display: none;"></div>
+            </div>
+
+            <!-- PATCH: Vincular / Desvincular miembro a inscripción familiar -->
+            <div class="api-section">
+                <h3>
+                    <span class="method-badge method-patch">PATCH</span>
+                    Vincular miembro a inscripción familiar
+                </h3>
+                <div class="endpoint-url">PATCH /api/inscripciones/{dniTitular}/vincular-miembro</div>
+                <div class="row">
+                    <div class="form-group">
+                        <label>DNI titular:</label>
+                        <input type="text" id="vincular-titular-dni" placeholder="DNI titular">
+                    </div>
+                    <div class="form-group">
+                        <label>DNI miembro a vincular:</label>
+                        <input type="text" id="vincular-miembro-dni" placeholder="DNI miembro">
+                    </div>
+                </div>
+                <button class="execute-btn" onclick="vincularMiembro()">Ejecutar</button>
+                <div id="response-vincular-miembro" class="response-container" style="display: none;"></div>
+            </div>
+
+            <div class="api-section">
+                <h3>
+                    <span class="method-badge method-patch">PATCH</span>
+                    Desvincular miembro de inscripción familiar
+                </h3>
+                <div class="endpoint-url">PATCH /api/inscripciones/{dniTitular}/desvincular-miembro</div>
+                <div class="row">
+                    <div class="form-group">
+                        <label>DNI titular:</label>
+                        <input type="text" id="desvincular-titular-dni" placeholder="DNI titular">
+                    </div>
+                    <div class="form-group">
+                        <label>DNI miembro a desvincular:</label>
+                        <input type="text" id="desvincular-miembro-dni" placeholder="DNI miembro">
+                    </div>
+                </div>
+                <button class="execute-btn" onclick="desvincularMiembro()">Ejecutar</button>
+                <div id="response-desvincular-miembro" class="response-container" style="display: none;"></div>
+            </div>
+
+            <!-- DELETE: Borrar inscripción titular -->
+            <div class="api-section">
+                <h3>
+                    <span class="method-badge method-delete">DELETE</span>
+                    Eliminar inscripción de titular
+                </h3>
+                <div class="endpoint-url">DELETE /api/inscripciones/titular/{dniTitular}</div>
+                <div class="form-group">
+                    <label>DNI titular:</label>
+                    <input type="text" id="delete-inscripcion-titular-dni" placeholder="DNI titular">
+                </div>
+                <button class="execute-btn" onclick="deleteInscripcionTitular()">Ejecutar</button>
+                <div id="response-delete-inscripcion-titular" class="response-container" style="display: none;"></div>
+            </div>
         </div>
 
         <!-- TAB: ALQUILERES -->
@@ -516,16 +670,22 @@
                 <div id="response-actividad-id" class="response-container" style="display: none;"></div>
             </div>
 
-            <!-- GET: Embarcaciones disponibles para actividad -->
+            <!-- GET: Embarcaciones disponibles para actividad (rango inicio-fin) -->
             <div class="api-section">
                 <h3>
                     <span class="method-badge method-get">GET</span>
-                    Buscar embarcaciones con patrón disponibles
+                    Buscar embarcaciones con patrón disponibles (rango)
                 </h3>
-                <div class="endpoint-url">GET /api/actividades/disponibles?fecha=YYYY-MM-DD</div>
-                <div class="form-group">
-                    <label>Fecha de la actividad:</label>
-                    <input type="date" id="actividad-fecha-disponibles">
+                <div class="endpoint-url">GET /api/actividades/disponibles?desde=YYYY-MM-DD&hasta=YYYY-MM-DD</div>
+                <div class="row">
+                    <div class="form-group">
+                        <label>Fecha inicio:</label>
+                        <input type="date" id="actividad-fecha-desde">
+                    </div>
+                    <div class="form-group">
+                        <label>Fecha fin:</label>
+                        <input type="date" id="actividad-fecha-hasta">
+                    </div>
                 </div>
                 <button class="execute-btn" onclick="getEmbarcacionesDisponiblesActividad()">Ejecutar</button>
                 <div id="response-act-disponibles" class="response-container" style="display: none;"></div>
@@ -565,6 +725,29 @@
                 <button class="execute-btn" onclick="createActividad()">Ejecutar</button>
                 <div id="response-actividad-create" class="response-container" style="display: none;"></div>
             </div>
+
+            <!-- POST: Reservar plaza en actividad -->
+            <div class="api-section">
+                <h3>
+                    <span class="method-badge method-post">POST</span>
+                    Reservar plaza en actividad
+                </h3>
+                <div class="endpoint-url">POST /api/actividades/reservar</div>
+                <div class="row">
+                    <div class="form-group">
+                        <label>ID actividad:</label>
+                        <input type="number" id="reserva-actividad-id" placeholder="ID actividad">
+                    </div>
+                    <div class="form-group">
+                        <label>DNI socio:</label>
+                        <input type="text" id="reserva-dni" placeholder="DNI socio">
+                    </div>
+                </div>
+                <button class="execute-btn" onclick="reservarActividad()">Ejecutar</button>
+                <div id="response-actividad-reservar" class="response-container" style="display: none;"></div>
+            </div>
+
+            <!-- (Removed old POST-based buscar embarcaciones) -->
 
             <!-- DELETE: Cancelar actividad -->
             <div class="api-section">
@@ -823,12 +1006,61 @@
             apiCall(`${API_BASE}/api/socios`, 'POST', body, 'response-socio-create');
         }
 
+        function createFamiliar() {
+            const body = {
+                dniTitular: document.getElementById('familiar-titular-dni').value,
+                dni: document.getElementById('familiar-dni').value,
+                nombre: document.getElementById('familiar-nombre').value
+            };
+            apiCall(`${API_BASE}/api/socios/familiar`, 'POST', body, 'response-familiar-create');
+        }
+
+        function updateSocio() {
+            const dni = document.getElementById('socio-update-dni').value;
+            const body = { direccion: document.getElementById('socio-update-direccion').value };
+            apiCall(`${API_BASE}/api/socios/${dni}`, 'PATCH', body, 'response-socio-update');
+        }
+
+        function deleteSocio() {
+            const dni = document.getElementById('socio-delete-dni').value;
+            apiCall(`${API_BASE}/api/socios/${dni}`, 'DELETE', null, 'response-socio-delete');
+        }
+
         function getInscripcionesIndividuales() {
             apiCall(`${API_BASE}/api/inscripciones/individuales`, 'GET', null, 'response-inscripciones-ind');
         }
 
         function getInscripcionesFamiliares() {
             apiCall(`${API_BASE}/api/inscripciones/familiares`, 'GET', null, 'response-inscripciones-fam');
+        }
+
+        function createInscripcion() {
+            const dni = document.getElementById('inscripcion-dni').value;
+            const tipo = document.getElementById('inscripcion-tipo').value;
+            const body = { dniTitular: dni, tipo };
+            apiCall(`${API_BASE}/api/inscripciones`, 'POST', body, 'response-inscripcion-create');
+        }
+
+        function convertirFamiliar() {
+            const dni = document.getElementById('convertir-titular-dni').value;
+            apiCall(`${API_BASE}/api/inscripciones/${dni}/convertir-familiar`, 'PUT', null, 'response-convertir-familiar');
+        }
+
+        function vincularMiembro() {
+            const dniTitular = document.getElementById('vincular-titular-dni').value;
+            const dniMiembro = document.getElementById('vincular-miembro-dni').value;
+            apiCall(`${API_BASE}/api/inscripciones/${dniTitular}/vincular-miembro`, 'PATCH', { dniMiembro }, 'response-vincular-miembro');
+        }
+
+        function desvincularMiembro() {
+            const dniTitular = document.getElementById('desvincular-titular-dni').value;
+            const dniMiembro = document.getElementById('desvincular-miembro-dni').value;
+            apiCall(`${API_BASE}/api/inscripciones/${dniTitular}/desvincular-miembro`, 'PATCH', { dniMiembro }, 'response-desvincular-miembro');
+        }
+
+        function deleteInscripcionTitular() {
+            const dni = document.getElementById('delete-inscripcion-titular-dni').value;
+            apiCall(`${API_BASE}/api/inscripciones/titular/${dni}`, 'DELETE', null, 'response-delete-inscripcion-titular');
         }
 
         // ========== ALQUILERES ==========
@@ -896,8 +1128,9 @@
         }
 
         function getEmbarcacionesDisponiblesActividad() {
-            const fecha = document.getElementById('actividad-fecha-disponibles').value;
-            apiCall(`${API_BASE}/api/actividades/disponibles?fecha=${fecha}`, 'GET', null, 'response-act-disponibles');
+            const desde = document.getElementById('actividad-fecha-desde').value;
+            const hasta = document.getElementById('actividad-fecha-hasta').value;
+            apiCall(`${API_BASE}/api/actividades/disponibles?desde=${desde}&hasta=${hasta}`, 'GET', null, 'response-act-disponibles');
         }
 
         function createActividad() {
@@ -915,6 +1148,15 @@
             const id = document.getElementById('actividad-delete-id').value;
             apiCall(`${API_BASE}/api/actividades/${id}`, 'DELETE', null, 'response-actividad-delete');
         }
+
+        function reservarActividad() {
+            const id = document.getElementById('reserva-actividad-id').value;
+            const dni = document.getElementById('reserva-dni').value;
+            const body = { actividadId: parseInt(id), dniSocio: dni };
+            apiCall(`${API_BASE}/api/actividades/reservar`, 'POST', body, 'response-actividad-reservar');
+        }
+
+        // removed POST-based buscarEmbarcacionesDisponiblesParaActividad; use GET /api/actividades/disponibles?desde=&hasta=
 
         // ========== EMBARCACIONES ==========
         function getAllEmbarcaciones() {

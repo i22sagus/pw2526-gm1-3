@@ -2,7 +2,6 @@ package gm1_3.es.uco.pw.practica1.controller;
 
 import java.time.LocalDate;
 import java.time.Period;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -94,36 +93,55 @@ public class ActividadesApiController {
      * Ejemplo: GET /api/actividades/disponibles?fecha=2024-12-15
      */
     @GetMapping(value = "/disponibles", produces = MediaType.APPLICATION_JSON_VALUE)
-    public ResponseEntity<?> obtenerEmbarcacionesDisponibles(@RequestParam String fecha) {
-        LocalDate fechaConsulta = LocalDate.parse(fecha);
-        
-        if (fechaConsulta.isBefore(LocalDate.now())) {
+    public ResponseEntity<?> obtenerEmbarcacionesDisponibles(
+            @RequestParam(required = false) String fecha,
+            @RequestParam(required = false) String desde,
+            @RequestParam(required = false) String hasta) {
+
+        LocalDate inicio;
+        LocalDate fin;
+
+        try {
+            if (fecha != null && !fecha.isBlank()) {
+                inicio = LocalDate.parse(fecha);
+                fin = inicio;
+            } else {
+                if (desde == null || hasta == null) {
+                    return new ResponseEntity<>(HttpStatus.BAD_REQUEST);
+                }
+                inicio = LocalDate.parse(desde);
+                fin = LocalDate.parse(hasta);
+            }
+        } catch (Exception e) {
             return new ResponseEntity<>(HttpStatus.BAD_REQUEST);
         }
-        
+
+        if (fin.isBefore(inicio) || inicio.isBefore(LocalDate.now())) {
+            return new ResponseEntity<>(HttpStatus.BAD_REQUEST);
+        }
+
         List<Embarcacion> todasEmbarcaciones = embarcacionRepo.findAllEmbarcaciones();
         List<Reserva> todasReservas = reservaRepo.findAllReservas();
         List<Alquiler> todosAlquileres = alquilerRepo.findAllAlquileres();
-        
-        // Filtrar embarcaciones con patrón y disponibles en la fecha
+
+        // Filtrar embarcaciones con patrón y disponibles en todo el rango [inicio, fin]
         List<Embarcacion> disponibles = todasEmbarcaciones.stream()
             .filter(emb -> emb.getPatronId() != null && !emb.getPatronId().isEmpty())
             .filter(emb -> {
-                // Verificar que no esté reservada en esa fecha
+                // Verificar que no tenga reservas en el rango
                 boolean tieneReserva = todasReservas.stream()
-                    .anyMatch(res -> res.getMatricula().equals(emb.getMatricula()) && 
-                                   res.getFecha().equals(fechaConsulta));
-                
-                // Verificar que no esté alquilada en esa fecha
+                    .anyMatch(res -> res.getMatricula().equals(emb.getMatricula()) &&
+                                     !res.getFecha().isBefore(inicio) && !res.getFecha().isAfter(fin));
+
+                // Verificar que no esté alquilada en cualquier fecha del rango
                 boolean tieneAlquiler = todosAlquileres.stream()
                     .anyMatch(alq -> alq.getMatricula().equals(emb.getMatricula()) &&
-                                   !fechaConsulta.isBefore(alq.getFechaInicio()) && 
-                                   !fechaConsulta.isAfter(alq.getFechaFin()));
-                
+                                   !(fin.isBefore(alq.getFechaInicio()) || inicio.isAfter(alq.getFechaFin())));
+
                 return !tieneReserva && !tieneAlquiler;
             })
             .toList();
-        
+
         return new ResponseEntity<>(disponibles, HttpStatus.OK);
     }
 
