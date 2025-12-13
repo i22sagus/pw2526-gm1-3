@@ -1204,8 +1204,10 @@ public class SociosApiController {
      * Endpoint 14 (Semana 2): Cancelar una inscripción (individual o familiar).
      * DELETE /api/inscripciones/titular/{dniTitular}
      * 
-     * Se elimina la inscripción pero NO se eliminan los socios asociados.
-     * Los socios quedarán sin inscripción (inscripcionId = 0).
+     * Comportamiento:
+     * - Inscripción individual: Se elimina la inscripción y el socio titular
+     * - Inscripción familiar: Se elimina la inscripción, se elimina el titular,
+     *   y cada miembro recibe automáticamente una nueva inscripción individual (300€)
      * 
      * @param dniTitular DNI del socio titular de la inscripción
      * @return Mensaje de confirmación o error
@@ -1243,11 +1245,41 @@ public class SociosApiController {
             // Obtener todos los socios de la inscripción
             List<Socio> miembros = socioRepository.findSociosByInscripcion(inscripcionId);
             
-            // Desvincular todos los socios de la inscripción
-            for (Socio socio : miembros) {
-                socio.setInscripcionId(0); // Quitar vinculación
-                socio.setEsTitular(false); // Ya no son titulares
-                socioRepository.updateSocio(socio);
+            String tipoInscripcion = inscripcion.getTipo();
+            int sociosConInscripcionNueva = 0;
+            
+            if ("familiar".equalsIgnoreCase(tipoInscripcion)) {
+                // Para inscripción familiar: crear inscripciones individuales para los miembros no titulares
+                for (Socio socio : miembros) {
+                    if (!socio.getDni().equals(dniTitular)) {
+                        // Crear una nueva inscripción individual para este miembro
+                        Inscripcion nuevaInscripcion = new Inscripcion();
+                        int nuevaInscripcionId = generarNuevoInscripcionId();
+                        nuevaInscripcion.setInscripcionId(nuevaInscripcionId);
+                        nuevaInscripcion.setTipo("Individual");
+                        nuevaInscripcion.setCuota(300.0f);
+                        nuevaInscripcion.setFechaCreacion(LocalDate.now());
+                        
+                        int filasInscripcion = inscripcionRepository.addInscripcion(nuevaInscripcion);
+                        
+                        if (filasInscripcion > 0) {
+                            // Actualizar el socio con la nueva inscripción individual
+                            socio.setInscripcionId(nuevaInscripcionId);
+                            socio.setEsTitular(true); // Ahora es titular de su propia inscripción
+                            socioRepository.updateSocio(socio);
+                            sociosConInscripcionNueva++;
+                        }
+                    }
+                }
+            }
+            
+            // Eliminar el socio titular
+            int filasSocioEliminado = socioRepository.deleteSocio(dniTitular);
+            
+            if (filasSocioEliminado == 0) {
+                Map<String, String> error = new HashMap<>();
+                error.put("error", "Error al eliminar el socio titular");
+                return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(error);
             }
             
             // Eliminar la inscripción
@@ -1262,7 +1294,15 @@ public class SociosApiController {
             Map<String, Object> response = new HashMap<>();
             response.put("mensaje", "Inscripción cancelada exitosamente");
             response.put("inscripcionId", inscripcionId);
-            response.put("sociosDesvinculados", miembros.size());
+            response.put("tipoInscripcion", tipoInscripcion);
+            response.put("titularEliminado", dniTitular);
+            
+            if ("familiar".equalsIgnoreCase(tipoInscripcion)) {
+                response.put("miembrosConInscripcionIndividual", sociosConInscripcionNueva);
+                response.put("detalle", "Se crearon inscripciones individuales (300€) para los " + sociosConInscripcionNueva + " miembros restantes");
+            } else {
+                response.put("detalle", "Inscripción individual eliminada junto con el socio titular");
+            }
             
             return ResponseEntity.ok(response);
             

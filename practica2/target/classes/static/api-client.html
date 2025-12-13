@@ -584,9 +584,14 @@
             <div class="api-section">
                 <h3>
                     <span class="method-badge method-delete">DELETE</span>
-                    Eliminar inscripción de titular
+                    Cancelar inscripción de titular
                 </h3>
                 <div class="endpoint-url">DELETE /api/inscripciones/titular/{dniTitular}</div>
+                <p style="margin-bottom: 15px; color: #666; font-size: 14px;">
+                    <strong>Comportamiento automático:</strong><br>
+                    <strong>• Inscripción individual:</strong> Se elimina la inscripción y el socio titular<br>
+                    <strong>• Inscripción familiar:</strong> Se elimina la inscripción y el titular. Cada miembro restante recibe automáticamente una inscripción individual (300€) y pasa a ser titular de su propia inscripción
+                </p>
                 <div class="form-group">
                     <label>DNI titular:</label>
                     <input type="text" id="delete-inscripcion-titular-dni" placeholder="DNI titular">
