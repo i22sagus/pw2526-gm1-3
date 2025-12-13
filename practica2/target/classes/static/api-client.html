@@ -870,26 +870,7 @@
                 <div id="response-actividad-create" class="response-container" style="display: none;"></div>
             </div>
 
-            <!-- POST: Reservar plaza en actividad -->
-            <div class="api-section">
-                <h3>
-                    <span class="method-badge method-post">POST</span>
-                    Reservar plaza en actividad
-                </h3>
-                <div class="endpoint-url">POST /api/actividades/reservar</div>
-                <div class="row">
-                    <div class="form-group">
-                        <label>ID actividad:</label>
-                        <input type="number" id="reserva-actividad-id" placeholder="ID actividad">
-                    </div>
-                    <div class="form-group">
-                        <label>DNI socio:</label>
-                        <input type="text" id="reserva-dni" placeholder="DNI socio">
-                    </div>
-                </div>
-                <button class="execute-btn" onclick="reservarActividad()">Ejecutar</button>
-                <div id="response-actividad-reservar" class="response-container" style="display: none;"></div>
-            </div>
+            <!-- (Sección "Reservar plaza en actividad" eliminada) -->
 
             <!-- (Removed old POST-based buscar embarcaciones) -->
 
@@ -1531,12 +1512,7 @@
             apiCall(`${API_BASE}/api/actividades/${id}`, 'DELETE', null, 'response-actividad-delete');
         }
 
-        function reservarActividad() {
-            const id = document.getElementById('reserva-actividad-id').value;
-            const dni = document.getElementById('reserva-dni').value;
-            const body = { actividadId: parseInt(id), dniSocio: dni };
-            apiCall(`${API_BASE}/api/actividades/reservar`, 'POST', body, 'response-actividad-reservar');
-        }
+        // función reservarActividad eliminada (no disponible en esta versión del cliente)
 
         // ========== EMBARCACIONES ==========
         function getAllEmbarcaciones() {
