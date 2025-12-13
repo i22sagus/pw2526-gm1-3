@@ -216,6 +216,8 @@
             <button class="tab" onclick="showTab('alquileres')">📋 Alquileres</button>
             <button class="tab" onclick="showTab('actividades')">⛵ Actividades</button>
             <button class="tab" onclick="showTab('embarcaciones')">🚢 Embarcaciones</button>
+            <!-- Añadida nueva pestaña de Patrones -->
+            <button class="tab" onclick="showTab('patrones')">⚓ Patrones</button>
         </div>
 
         <!-- TAB: SOCIOS -->
@@ -939,6 +941,9 @@
                     Dar de alta nueva embarcación
                 </h3>
                 <div class="endpoint-url">POST /api/embarcaciones</div>
+                <p style="margin-bottom: 15px; color: #666; font-size: 14px;">
+                    Se asignará automáticamente un patrón disponible si existe.
+                </p>
                 <div class="row">
                     <div class="form-group">
                         <label>Matrícula:</label>
@@ -982,6 +987,61 @@
                 <div id="response-embarcacion-create" class="response-container" style="display: none;"></div>
             </div>
 
+            <!-- Nueva sección para actualizar embarcación -->
+            <!-- PATCH: Actualizar embarcación -->
+            <div class="api-section">
+                <h3>
+                    <span class="method-badge method-patch">PATCH</span>
+                    Actualizar información de embarcación
+                </h3>
+                <div class="endpoint-url">PATCH /api/embarcaciones/{matricula}</div>
+                <p style="margin-bottom: 15px; color: #666; font-size: 14px;">
+                    Solo se actualizarán los campos proporcionados. La matrícula no se puede cambiar.
+                </p>
+                <div class="form-group">
+                    <label>Matrícula de la embarcación:</label>
+                    <input type="text" id="embarcacion-update-matricula" placeholder="ABC123">
+                </div>
+                <div class="row">
+                    <div class="form-group">
+                        <label>Nombre (opcional):</label>
+                        <input type="text" id="embarcacion-update-nombre" placeholder="Neptuno II">
+                    </div>
+                    <div class="form-group">
+                        <label>Tipo (opcional):</label>
+                        <select id="embarcacion-update-tipo">
+                            <option value="">-- Sin cambios --</option>
+                            <option value="velero">Velero</option>
+                            <option value="lancha">Lancha</option>
+                            <option value="yate">Yate</option>
+                            <option value="catamaran">Catamarán</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="form-group">
+                        <label>Plazas (opcional):</label>
+                        <input type="number" id="embarcacion-update-plazas" placeholder="10">
+                    </div>
+                    <div class="form-group">
+                        <label>Eslora (opcional):</label>
+                        <input type="number" step="0.1" id="embarcacion-update-eslora" placeholder="13.0">
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="form-group">
+                        <label>Manga (opcional):</label>
+                        <input type="number" step="0.1" id="embarcacion-update-manga" placeholder="4.5">
+                    </div>
+                    <div class="form-group">
+                        <label>Calado (opcional):</label>
+                        <input type="number" step="0.1" id="embarcacion-update-calado" placeholder="2.2">
+                    </div>
+                </div>
+                <button class="execute-btn" onclick="updateEmbarcacion()">Ejecutar</button>
+                <div id="response-embarcacion-update" class="response-container" style="display: none;"></div>
+            </div>
+
             <!-- PATCH: Asignar patrón -->
             <div class="api-section">
                 <h3>
@@ -1003,6 +1063,22 @@
                 <div id="response-embarcacion-patron" class="response-container" style="display: none;"></div>
             </div>
 
+            <!-- Nueva sección para desvincular patrón -->
+            <!-- PATCH: Desvincular patrón -->
+            <div class="api-section">
+                <h3>
+                    <span class="method-badge method-patch">PATCH</span>
+                    Desvincular patrón de embarcación
+                </h3>
+                <div class="endpoint-url">PATCH /api/embarcaciones/{matricula}/patron/desvincular</div>
+                <div class="form-group">
+                    <label>Matrícula:</label>
+                    <input type="text" id="embarcacion-desvincular-matricula" placeholder="ABC123">
+                </div>
+                <button class="execute-btn" onclick="desvincularPatron()">Ejecutar</button>
+                <div id="response-embarcacion-desvincular" class="response-container" style="display: none;"></div>
+            </div>
+
             <!-- DELETE: Eliminar embarcación -->
             <div class="api-section">
                 <h3>
@@ -1010,12 +1086,172 @@
                     Eliminar embarcación
                 </h3>
                 <div class="endpoint-url">DELETE /api/embarcaciones/{matricula}</div>
+                <p style="margin-bottom: 15px; color: #f44336; font-size: 14px;">
+                    ⚠️ Solo se puede eliminar si no está vinculada a ningún alquiler o reserva.
+                </p>
                 <div class="form-group">
                     <label>Matrícula:</label>
                     <input type="text" id="embarcacion-delete-matricula" placeholder="ABC123">
                 </div>
                 <button class="execute-btn" onclick="deleteEmbarcacion()">Ejecutar</button>
                 <div id="response-embarcacion-delete" class="response-container" style="display: none;"></div>
+            </div>
+        </div>
+
+        <!-- Nueva sección completa de Patrones -->
+        <!-- TAB: PATRONES -->
+        <div id="patrones" class="tab-content">
+            <h2>Gestión de Patrones</h2>
+
+            <!-- GET: Todos los patrones -->
+            <div class="api-section">
+                <h3>
+                    <span class="method-badge method-get">GET</span>
+                    Obtener todos los patrones
+                </h3>
+                <div class="endpoint-url">GET /api/patrones</div>
+                <button class="execute-btn" onclick="getAllPatrones()">Ejecutar</button>
+                <div id="response-patrones-all" class="response-container" style="display: none;"></div>
+            </div>
+
+            <!-- GET: Patrón por DNI -->
+            <div class="api-section">
+                <h3>
+                    <span class="method-badge method-get">GET</span>
+                    Buscar patrón por DNI
+                </h3>
+                <div class="endpoint-url">GET /api/patrones/{dniPatron}</div>
+                <div class="form-group">
+                    <label>DNI del patrón:</label>
+                    <input type="text" id="patron-dni-get" placeholder="12345678A">
+                </div>
+                <button class="execute-btn" onclick="getPatronByDni()">Ejecutar</button>
+                <div id="response-patron-dni" class="response-container" style="display: none;"></div>
+            </div>
+
+            <!-- GET: Patrones disponibles -->
+            <div class="api-section">
+                <h3>
+                    <span class="method-badge method-get">GET</span>
+                    Obtener patrones disponibles
+                </h3>
+                <div class="endpoint-url">GET /api/patrones/disponibles</div>
+                <p style="margin-bottom: 15px; color: #666; font-size: 14px;">
+                    Muestra patrones que no están asignados a ninguna embarcación.
+                </p>
+                <button class="execute-btn" onclick="getPatronesDisponibles()">Ejecutar</button>
+                <div id="response-patrones-disponibles" class="response-container" style="display: none;"></div>
+            </div>
+
+            <!-- POST: Crear patrón -->
+            <div class="api-section">
+                <h3>
+                    <span class="method-badge method-post">POST</span>
+                    Crear nuevo patrón
+                </h3>
+                <div class="endpoint-url">POST /api/patrones</div>
+                <p style="margin-bottom: 15px; color: #666; font-size: 14px;">
+                    El patrón se crea sin asignar a ninguna embarcación. La fecha de título debe ser posterior a la de nacimiento.
+                </p>
+                <div class="row">
+                    <div class="form-group">
+                        <label>DNI:</label>
+                        <input type="text" id="patron-create-dni" placeholder="12345678A">
+                    </div>
+                    <div class="form-group">
+                        <label>Nombre:</label>
+                        <input type="text" id="patron-create-nombre" placeholder="Juan">
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="form-group">
+                        <label>Apellidos:</label>
+                        <input type="text" id="patron-create-apellidos" placeholder="García López">
+                    </div>
+                    <div class="form-group">
+                        <label>Fecha de Nacimiento:</label>
+                        <input type="date" id="patron-create-fecha-nacimiento">
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="form-group">
+                        <label>Fecha del Título:</label>
+                        <input type="date" id="patron-create-fecha-titulo">
+                    </div>
+                    <div class="form-group">
+                        <label>Tipo:</label>
+                        <select id="patron-create-tipo">
+                            <option value="empleado">Empleado</option>
+                            <option value="socio">Socio</option>
+                        </select>
+                    </div>
+                </div>
+                <button class="execute-btn" onclick="createPatron()">Ejecutar</button>
+                <div id="response-patron-create" class="response-container" style="display: none;"></div>
+            </div>
+
+            <!-- PATCH: Actualizar patrón -->
+            <div class="api-section">
+                <h3>
+                    <span class="method-badge method-patch">PATCH</span>
+                    Actualizar información de patrón
+                </h3>
+                <div class="endpoint-url">PATCH /api/patrones/{dniPatron}</div>
+                <p style="margin-bottom: 15px; color: #666; font-size: 14px;">
+                    Solo se actualizarán los campos proporcionados. El DNI no se puede cambiar.
+                </p>
+                <div class="form-group">
+                    <label>DNI del patrón:</label>
+                    <input type="text" id="patron-update-dni" placeholder="12345678A">
+                </div>
+                <div class="row">
+                    <div class="form-group">
+                        <label>Nombre (opcional):</label>
+                        <input type="text" id="patron-update-nombre" placeholder="Juan Carlos">
+                    </div>
+                    <div class="form-group">
+                        <label>Apellidos (opcional):</label>
+                        <input type="text" id="patron-update-apellidos" placeholder="García López">
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="form-group">
+                        <label>Fecha de Nacimiento (opcional):</label>
+                        <input type="date" id="patron-update-fecha-nacimiento">
+                    </div>
+                    <div class="form-group">
+                        <label>Fecha del Título (opcional):</label>
+                        <input type="date" id="patron-update-fecha-titulo">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Tipo (opcional):</label>
+                    <select id="patron-update-tipo">
+                        <option value="">-- Sin cambios --</option>
+                        <option value="empleado">Empleado</option>
+                        <option value="socio">Socio</option>
+                    </select>
+                </div>
+                <button class="execute-btn" onclick="updatePatron()">Ejecutar</button>
+                <div id="response-patron-update" class="response-container" style="display: none;"></div>
+            </div>
+
+            <!-- DELETE: Eliminar patrón -->
+            <div class="api-section">
+                <h3>
+                    <span class="method-badge method-delete">DELETE</span>
+                    Eliminar patrón
+                </h3>
+                <div class="endpoint-url">DELETE /api/patrones/{dniPatron}</div>
+                <p style="margin-bottom: 15px; color: #f44336; font-size: 14px;">
+                    ⚠️ Solo se puede eliminar si no está vinculado a ninguna embarcación.
+                </p>
+                <div class="form-group">
+                    <label>DNI del patrón:</label>
+                    <input type="text" id="patron-delete-dni" placeholder="12345678A">
+                </div>
+                <button class="execute-btn" onclick="deletePatron()">Ejecutar</button>
+                <div id="response-patron-delete" class="response-container" style="display: none;"></div>
             </div>
         </div>
     </div>
@@ -1128,7 +1364,7 @@
 
         function updateSocio() {
             const dni = document.getElementById('socio-update-dni').value;
-            const body = { direccion: document.getElementById('socio-update-direccion').value };
+            const body = {direccion: document.getElementById('socio-update-direccion').value };
             apiCall(`${API_BASE}/api/socios/${dni}`, 'PATCH', body, 'response-socio-update');
         }
 
@@ -1171,13 +1407,13 @@
         function vincularMiembro() {
             const dniTitular = document.getElementById('vincular-titular-dni').value;
             const dniMiembro = document.getElementById('vincular-miembro-dni').value;
-            apiCall(`${API_BASE}/api/inscripciones/${dniTitular}/vincular-miembro`, 'PATCH', { dniMiembro }, 'response-vincular-miembro');
+            apiCall(`${API_BASE}/api/inscripciones/${dniTitular}/vincular-miembro`, 'PATCH', {dniMiembro }, 'response-vincular-miembro');
         }
 
         function desvincularMiembro() {
             const dniTitular = document.getElementById('desvincular-titular-dni').value;
             const dniMiembro = document.getElementById('desvincular-miembro-dni').value;
-            apiCall(`${API_BASE}/api/inscripciones/${dniTitular}/desvincular-miembro`, 'PATCH', { dniMiembro }, 'response-desvincular-miembro');
+            apiCall(`${API_BASE}/api/inscripciones/${dniTitular}/desvincular-miembro`, 'PATCH', {dniMiembro }, 'response-desvincular-miembro');
         }
 
         function deleteInscripcionTitular() {
@@ -1278,8 +1514,6 @@
             apiCall(`${API_BASE}/api/actividades/reservar`, 'POST', body, 'response-actividad-reservar');
         }
 
-        // removed POST-based buscarEmbarcacionesDisponiblesParaActividad; use GET /api/actividades/disponibles?desde=&hasta=
-
         // ========== EMBARCACIONES ==========
         function getAllEmbarcaciones() {
             apiCall(`${API_BASE}/api/embarcaciones`, 'GET', null, 'response-embarcaciones-all');
@@ -1314,15 +1548,91 @@
             apiCall(`${API_BASE}/api/embarcaciones`, 'POST', body, 'response-embarcacion-create');
         }
 
+        function updateEmbarcacion() {
+            const matricula = document.getElementById('embarcacion-update-matricula').value;
+            const body = {};
+            
+            const nombre = document.getElementById('embarcacion-update-nombre').value;
+            const tipo = document.getElementById('embarcacion-update-tipo').value;
+            const plazas = document.getElementById('embarcacion-update-plazas').value;
+            const eslora = document.getElementById('embarcacion-update-eslora').value;
+            const manga = document.getElementById('embarcacion-update-manga').value;
+            const calado = document.getElementById('embarcacion-update-calado').value;
+            
+            if (nombre) body.nombre = nombre;
+            if (tipo) body.tipo = tipo;
+            if (plazas) body.plazas = parseInt(plazas);
+            if (eslora) body.eslora = parseFloat(eslora);
+            if (manga) body.manga = parseFloat(manga);
+            if (calado) body.calado = parseFloat(calado);
+            
+            apiCall(`${API_BASE}/api/embarcaciones/${matricula}`, 'PATCH', body, 'response-embarcacion-update');
+        }
+
         function asignarPatron() {
             const matricula = document.getElementById('embarcacion-patron-matricula').value;
-            const body = { dniPatron: document.getElementById('embarcacion-patron-dni').value };
+            const body = {dniPatron: document.getElementById('embarcacion-patron-dni').value };
             apiCall(`${API_BASE}/api/embarcaciones/${matricula}/patron`, 'PATCH', body, 'response-embarcacion-patron');
+        }
+
+        function desvincularPatron() {
+            const matricula = document.getElementById('embarcacion-desvincular-matricula').value;
+            apiCall(`${API_BASE}/api/embarcaciones/${matricula}/patron/desvincular`, 'PATCH', null, 'response-embarcacion-desvincular');
         }
 
         function deleteEmbarcacion() {
             const matricula = document.getElementById('embarcacion-delete-matricula').value;
             apiCall(`${API_BASE}/api/embarcaciones/${matricula}`, 'DELETE', null, 'response-embarcacion-delete');
+        }
+
+        // ========== PATRONES ==========
+        function getAllPatrones() {
+            apiCall(`${API_BASE}/api/patrones`, 'GET', null, 'response-patrones-all');
+        }
+
+        function getPatronByDni() {
+            const dni = document.getElementById('patron-dni-get').value;
+            apiCall(`${API_BASE}/api/patrones/${dni}`, 'GET', null, 'response-patron-dni');
+        }
+
+        function getPatronesDisponibles() {
+            apiCall(`${API_BASE}/api/patrones/disponibles`, 'GET', null, 'response-patrones-disponibles');
+        }
+
+        function createPatron() {
+            const body = {
+                dniPatron: document.getElementById('patron-create-dni').value,
+                nombre: document.getElementById('patron-create-nombre').value,
+                apellidos: document.getElementById('patron-create-apellidos').value,
+                fechaNacimiento: document.getElementById('patron-create-fecha-nacimiento').value,
+                fechaTitulo: document.getElementById('patron-create-fecha-titulo').value,
+                tipo: document.getElementById('patron-create-tipo').value
+            };
+            apiCall(`${API_BASE}/api/patrones`, 'POST', body, 'response-patron-create');
+        }
+
+        function updatePatron() {
+            const dni = document.getElementById('patron-update-dni').value;
+            const body = {};
+            
+            const nombre = document.getElementById('patron-update-nombre').value;
+            const apellidos = document.getElementById('patron-update-apellidos').value;
+            const fechaNacimiento = document.getElementById('patron-update-fecha-nacimiento').value;
+            const fechaTitulo = document.getElementById('patron-update-fecha-titulo').value;
+            const tipo = document.getElementById('patron-update-tipo').value;
+            
+            if (nombre) body.nombre = nombre;
+            if (apellidos) body.apellidos = apellidos;
+            if (fechaNacimiento) body.fechaNacimiento = fechaNacimiento;
+            if (fechaTitulo) body.fechaTitulo = fechaTitulo;
+            if (tipo) body.tipo = tipo;
+            
+            apiCall(`${API_BASE}/api/patrones/${dni}`, 'PATCH', body, 'response-patron-update');
+        }
+
+        function deletePatron() {
+            const dni = document.getElementById('patron-delete-dni').value;
+            apiCall(`${API_BASE}/api/patrones/${dni}`, 'DELETE', null, 'response-patron-delete');
         }
 
         // Set default dates to today

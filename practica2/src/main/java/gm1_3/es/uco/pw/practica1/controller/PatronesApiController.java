@@ -98,17 +98,17 @@ public class PatronesApiController {
         // Validar campos requeridos
         if (dniPatron == null || nombre == null || apellidos == null || 
             fechaNacimientoStr == null || fechaTituloStr == null || tipo == null) {
-            return new ResponseEntity<>(HttpStatus.BAD_REQUEST);
+            return new ResponseEntity<>(Map.of("error", "Todos los campos son requeridos"), HttpStatus.BAD_REQUEST);
         }
         
         // Validar que el patrón no exista
         if (patronRepo.existsPatronByDni(dniPatron)) {
-            return new ResponseEntity<>(HttpStatus.CONFLICT);
+            return new ResponseEntity<>(Map.of("error", "Ya existe un patrón con el DNI: " + dniPatron), HttpStatus.CONFLICT);
         }
         
         // Validar el tipo
         if (!tipo.equalsIgnoreCase("empleado") && !tipo.equalsIgnoreCase("socio")) {
-            return new ResponseEntity<>(HttpStatus.BAD_REQUEST);
+            return new ResponseEntity<>(Map.of("error", "El tipo debe ser 'empleado' o 'socio'"), HttpStatus.BAD_REQUEST);
         }
         
         try {
@@ -117,7 +117,7 @@ public class PatronesApiController {
             
             // Validar que la fecha de título sea posterior a la de nacimiento
             if (fechaTitulo.isBefore(fechaNacimiento)) {
-                return new ResponseEntity<>(HttpStatus.BAD_REQUEST);
+                return new ResponseEntity<>(Map.of("error", "La fecha del título debe ser posterior a la fecha de nacimiento"), HttpStatus.BAD_REQUEST);
             }
             
             // Crear patrón
@@ -133,7 +133,7 @@ public class PatronesApiController {
             
             return new ResponseEntity<>(nuevoPatron, HttpStatus.CREATED);
         } catch (Exception e) {
-            return new ResponseEntity<>(HttpStatus.BAD_REQUEST);
+            return new ResponseEntity<>(Map.of("error", "Error al procesar las fechas: " + e.getMessage()), HttpStatus.BAD_REQUEST);
         }
     }
 
@@ -148,7 +148,7 @@ public class PatronesApiController {
         // Validar que el patrón existe
         Patron patronExistente = patronRepo.findByDniPatron(dniPatron);
         if (patronExistente == null) {
-            return new ResponseEntity<>(HttpStatus.NOT_FOUND);
+            return new ResponseEntity<>(Map.of("error", "No se encontró el patrón con DNI: " + dniPatron), HttpStatus.NOT_FOUND);
         }
         
         try {
@@ -170,7 +170,7 @@ public class PatronesApiController {
             if (payload.containsKey("tipo")) {
                 String tipo = (String) payload.get("tipo");
                 if (!tipo.equalsIgnoreCase("empleado") && !tipo.equalsIgnoreCase("socio")) {
-                    return new ResponseEntity<>(HttpStatus.BAD_REQUEST);
+                    return new ResponseEntity<>(Map.of("error", "El tipo debe ser 'empleado' o 'socio'"), HttpStatus.BAD_REQUEST);
                 }
                 patronExistente.setTipo(tipo);
             }
@@ -178,7 +178,7 @@ public class PatronesApiController {
             // Validar que la fecha de título sea posterior a la de nacimiento si ambas existen
             if (patronExistente.getFechaTitulo() != null && patronExistente.getFechaNacimiento() != null) {
                 if (patronExistente.getFechaTitulo().isBefore(patronExistente.getFechaNacimiento())) {
-                    return new ResponseEntity<>(HttpStatus.BAD_REQUEST);
+                    return new ResponseEntity<>(Map.of("error", "La fecha del título debe ser posterior a la fecha de nacimiento"), HttpStatus.BAD_REQUEST);
                 }
             }
             
@@ -186,7 +186,7 @@ public class PatronesApiController {
             
             return new ResponseEntity<>(patronExistente, HttpStatus.OK);
         } catch (Exception e) {
-            return new ResponseEntity<>(HttpStatus.BAD_REQUEST);
+            return new ResponseEntity<>(Map.of("error", "Error al actualizar: " + e.getMessage()), HttpStatus.BAD_REQUEST);
         }
     }
 
@@ -195,17 +195,17 @@ public class PatronesApiController {
      * Ejemplo: DELETE /api/patrones/12345678A
      */
     @DeleteMapping(value = "/{dniPatron}")
-    public ResponseEntity<Void> eliminarPatron(@PathVariable String dniPatron) {
+    public ResponseEntity<?> eliminarPatron(@PathVariable String dniPatron) {
         // Validar que el patrón existe
         Patron patron = patronRepo.findByDniPatron(dniPatron);
         if (patron == null) {
-            return new ResponseEntity<>(HttpStatus.NOT_FOUND);
+            return new ResponseEntity<>(Map.of("error", "No se encontró el patrón con DNI: " + dniPatron), HttpStatus.NOT_FOUND);
         }
         
         // Verificar que el patrón no esté vinculado a ninguna embarcación
         Embarcacion embarcacionAsociada = embarcacionRepo.findEmbarcacionByPatron(dniPatron);
         if (embarcacionAsociada != null) {
-            return new ResponseEntity<>(HttpStatus.CONFLICT);
+            return new ResponseEntity<>(Map.of("error", "No se puede eliminar el patrón porque está asignado a la embarcación: " + embarcacionAsociada.getMatricula()), HttpStatus.CONFLICT);
         }
         
         // Eliminar patrón
